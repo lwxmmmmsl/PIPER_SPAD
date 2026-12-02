@@ -1,0 +1,11 @@
+{
+  "state": "PASS",
+  "physical_hardware_used": false,
+  "checks": [
+    "preview sends no commands",
+    "joint6 +3deg and return",
+    "other five arm joints held",
+    "close 3 seconds then verified open"
+  ],
+  "commands_received_by_fake_driver": 408
+}

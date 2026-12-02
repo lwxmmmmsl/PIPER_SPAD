@@ -1,0 +1,15 @@
+{
+  "adapted_files": [
+    {
+      "source": "/home/user/workspace/lwx/widowx_codex_real/real_core/spad_ocr.py",
+      "sha256": "ddf771c3b06c48cd6c9b647cac98c2f503b50623ad3157bcadecbdf8d7c3d37d",
+      "destination": "perception/src/piper_spad_perception/ocr.py",
+      "changes": "Inject model/dictionary paths and standalone config; numerical recognition logic retained."
+    }
+  ],
+  "references": [
+    "agx_teleop PIPER asset configuration",
+    "piper-isaaclab TCP Jacobian and test process supervision"
+  ],
+  "license_status": "Original third-party notices must be retained; project-wide license not selected"
+}

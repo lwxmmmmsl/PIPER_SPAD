@@ -1,0 +1,26 @@
+{
+  "profile": "ros",
+  "python": "/usr/bin/python3",
+  "prefix": "/usr",
+  "base_prefix": "/usr",
+  "python_version": "3.10.12",
+  "modules": {
+    "rclpy": true,
+    "piper_spad_core": true,
+    "piper_sdk": true
+  },
+  "versions": {
+    "piper_sdk": "1.0.0",
+    "python-can": "4.6.1"
+  },
+  "ros_distro": "humble",
+  "ros_domain_id": "87",
+  "hardware_started": false,
+  "errors": [],
+  "state": "PASS",
+  "piper_ros": {
+    "repository": "https://github.com/agilexrobotics/piper_ros.git",
+    "branch": "humble",
+    "commit": "017ffefa64511bc6325bd77ddc4e16065c152051"
+  }
+}

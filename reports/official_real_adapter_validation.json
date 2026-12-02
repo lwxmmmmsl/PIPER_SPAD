@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-06",
+  "state": "PASS_OFFLINE_ONLY",
+  "hardware_started": false,
+  "official_sources": {
+    "piper_ros_commit": "017ffefa64511bc6325bd77ddc4e16065c152051",
+    "piper_sdk_commit": "ad16ba7be8dde7672da5b46fcf6780291317650d"
+  },
+  "unit_tests": {
+    "official_protocol": 6,
+    "shared_mujoco_motion": 27,
+    "real_deployment": 4,
+    "core_geometry_and_sequence": 6,
+    "ros_adapters": 11
+  },
+  "ros_transport_checks": [
+    "normalized actual feedback without unsolicited commands",
+    "trajectory actual feedback success",
+    "open replaces blocked close and holds arm",
+    "trajectory cancel/hold",
+    "stale actual feedback abort"
+  ],
+  "launch_construction": [
+    "official_driver",
+    "execution",
+    "planning"
+  ],
+  "default_deployment_check": "expected rejection: six deployment flags not verified",
+  "not_tested": [
+    "CAN or physical robot communication",
+    "actual trajectory tracking/acceleration and emergency-stop response",
+    "actual gripper force/torque or SPAD trigger",
+    "calibrated tool model and real camera",
+    "full real measurement flow"
+  ],
+  "flow": "Same run_measurements and RosMotionMixin as MuJoCo; no second observation at pre-approach",
+  "limitations": [
+    "bridge linearly interpolates positions; not a torque/acceleration servo",
+    "official raw feedback timestamp does not separately establish gripper sensor freshness",
+    "official SDK/ROS gripper effort units require hardware confirmation",
+    "OCR remains fixed debug readout"
+  ]
+}

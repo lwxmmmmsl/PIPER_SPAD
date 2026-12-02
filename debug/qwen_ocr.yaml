@@ -1,0 +1,6 @@
+# Qwen 图像识别调试配置。请勿把真实 API key 提交到公共仓库。
+api_key: ""
+base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+model: "qwen4-max"
+prompt: "屏幕中间的数字是什么？只回答 JSON：{\"text\":\"一个两位小数数字\",\"confidence\":0.00}。不要输出 Markdown、解释或其他字段。"
+timeout_s: 60

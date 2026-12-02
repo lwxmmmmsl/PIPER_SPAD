@@ -1,0 +1,14 @@
+{
+  "confidence": 0.4,
+  "minimum_mask_area_px": 60,
+  "minimum_interior_radius_px": 2.0,
+  "maximum_plane_residual_m": 0.003,
+  "retreat_distance_m": 0.03,
+  "association_distance_m": 0.02,
+  "target_validity_s": 90.0,
+  "inference_timeout_s": 45.0,
+  "minimum_edge_clearance_m": 0.01,
+  "maximum_target_depth_error_m": 0.005,
+  "local_normal_radius_px": 8,
+  "local_normal_depth_band_m": 0.02
+}

@@ -1,0 +1,123 @@
+# 真机：三个终端
+
+代码结构保持简单：`run_measurement.py` 负责流程，`piper_spad_ros/real_backend.py`
+负责真机适配，`execution.launch.py` 只启动 MoveIt 和桥接器，`run_vision.py` 只读相机。
+调试时先看每次运行目录的 `events.jsonl`，再看 `control.log`；不要同时启动两个控制桥接器。
+
+相机、官方机械臂驱动、测量流程各一个终端。第三个终端自动启动MoveIt、robot_state_publisher和项目桥接，不需要第四个终端。
+
+## 终端1：相机
+
+在已加载Azure Kinect驱动环境的终端：
+
+```bash
+export ROS_DOMAIN_ID=0
+export ROS_LOCALHOST_ONLY=0
+ros2 launch azure_kinect_ros_driver driver.launch.py
+```
+
+## 终端2：官方机械臂驱动
+
+先退出旧的机械臂驱动，避免两个进程控制同一CAN。使用官方可执行程序，不使用会把控制输入重映射到joint_states的默认launch：
+
+```bash
+conda deactivate  # 当前没有激活Conda时跳过
+source /opt/ros/humble/setup.bash
+source /home/user/workspace/lwx/piper_ros/install/setup.bash
+export ROS_DOMAIN_ID=0
+export ROS_LOCALHOST_ONLY=0
+ros2 run piper piper_single_ctrl --ros-args \
+  -p can_port:=can0 -p auto_enable:=true -p enable_gripper_on_enable:=false \
+  -p gripper_exist:=true -p gripper_val_mutiple:=1 --log-level warn
+```
+
+**auto_enable=true使能六轴；enable_gripper_on_enable=false禁止使能阶段发送夹爪指令。** 后续测量流程仍正常开合夹爪。该参数是本机 piper 驱动补丁，迁移后需同步修改并重新编译 piper 包；官方原版默认会闭爪。必须用夹爪倍率1。
+
+## 终端3：测量流程
+
+```bash
+cd /home/user/workspace/lwx/PIPER_SPAD
+PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
+./environments/run.sh ros -- python real_robot/scripts/run_measurement.py \
+  --config config/real_robot/measurement.json --count 1 \
+  --output "runs/real-$(date +%Y%m%d-%H%M%S)"
+```
+
+### 真机可选：官方末端直控（不启动 MoveIt）
+
+如果需要像仿真 debug 模式一样跳过 MoveIt，在同一个第三终端使用：
+
+```bash
+cd /home/user/workspace/lwx/PIPER_SPAD
+PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
+./environments/run.sh ros -- python real_robot/scripts/run_measurement.py \
+  --direct-position --config config/real_robot/measurement.json --count 1 \
+  --output "runs/real-direct-$(date +%Y%m%d-%H%M%S)"
+```
+
+该模式直接使用官方 `/pos_cmd`、`/end_pose_stamped` 和 `/joint_ctrl_single`，不启动 MoveIt 或项目桥接，也不做碰撞检查。默认命令仍使用 MoveIt；两种模式不要同时运行。
+
+入口自动启动控制服务，等待实际反馈，再执行共用测量流程。退出时清理自己启动的MoveIt和桥接，不停止相机/官方驱动，也不自动失能。不要另行启动官方MoveIt demo或其他控制发布器。
+
+启动日志在本次输出目录的 `control.log`，测量记录在 `events.jsonl` / `summary.json`。`runtime_bridge.json` 和 `runtime_measurement.json` 保存此次控制配置。测量执行开关同时授权本次桥接，其他部署状态不自动修改；不需要单独编辑桥接开关。
+
+外部已经管理MoveIt和桥接时可添加 `--external-control`；此时桥接启用配置仍需由外部管理。
+
+## 接口与当前状态
+
+- 官方驱动原始反馈：`/joint_states_single`，六关节加总开度gripper。
+- 控制命令：`/joint_ctrl_single`，始终发送完整六轴及夹爪。
+- 桥接反馈：`/piper/joint_states`，joint1..8；夹指是总开度的正负一半。
+- `named_joint_targets` 配置readout和sleep，六轴走MoveIt关节目标，夹爪随后设置。用户指定目标不等于已经执行验证。
+- 真机和仿真共用流程；真实OCR仍未接入，读数是明确标记的调试值。
+- 当前相机外参精度问题仍存在。简化启动不等于完成标定或真实避碰验收；现有部署保护保留。
+
+[相机标定](../calibration/README.md) · [只读视觉](VISION.md) · [空载实验](UNLOADED.md) · [环境迁移](../environments/README.md)
+
+## RViz 中查看夹爪坐标和 SPAD TCP
+
+不再依赖 MuJoCo 的 Interactive Marker。下面的节点只读取关节状态，并发布两个 TF：
+`debug_gripper` 和 `debug_tcp`，不会发送任何运动命令。
+
+仿真（使用仿真的 URDF）：
+
+```bash
+cd /home/user/workspace/lwx/PIPER_SPAD
+./environments/run.sh ros -- python real_robot/scripts/publish_debug_frames.py \
+  --urdf mujoco/models/measurement/robot.urdf \
+  --joint-topic /joint_states
+```
+
+真机：
+
+```bash
+cd /home/user/workspace/lwx/PIPER_SPAD
+./environments/run.sh ros -- python real_robot/scripts/publish_debug_frames.py \
+  --joint-topic /piper/joint_states
+```
+
+再开 `rviz2`，Fixed Frame 设为 `base_link`，添加 `TF` 或两个 `Axes` 显示，选择
+`debug_gripper`、`debug_tcp`。节点默认使用 `real_robot/models/spad/robot.urdf`；
+仿真必须显式指定上面的 MuJoCo URDF。
+
+坐标定义：`gripper_base` 原点是腕部夹爪基座中心；`+X` 指向夹指前方，
+`+Y` 从左夹指（link7）指向右夹指（link8），`+Z = +X × +Y`。因此这是一
+个右手坐标系。`debug_tcp` 是 URDF 中 SPAD 的 `spad_measurement_tip` 测量口坐标。
+
+注意：当前模型把 SPAD 固定在右夹指 `link8` 上，所以夹爪开合时 TCP 会随右夹指
+沿夹爪方向小幅移动；它相对 SPAD 本体是固定的，但不相对 `gripper_base` 严格固定。
+若实物安装在不随夹指移动的位置，应把 URDF 的 SPAD 固定关节改为 `gripper_base`
+（或提供实测固定变换），再用本节点核对两坐标系。
+
+## MoveIt 失败日志
+
+查看本次输出目录的 events.jsonl：
+
+- MOVEIT_SCENE：场景物体名称、附着物体、OctoMap 数据大小和允许碰撞矩阵。视觉检测出的叶片目前不加入真机碰撞场景，因此没有基于分割结果的其他叶片碰撞检查；外部节点添加的障碍物仍保留。
+- MOVEIT_IK_REQUEST / RESULT：法兰目标、工具目标、种子关节、旋转角、求解时限、返回码和耗时。
+- MOVEIT_STATE_CHECK：状态有效性、关节值、碰撞双方名称、接触坐标和穿透深度。gripper_sweep 表示开合途中采样；diagnostic_solution 表示只用于诊断的解。
+- MOVEIT_TCP_CHECK：工具实际位置/姿态误差及容差。
+- MOVEIT_DIAGNOSTIC_IK：带碰撞 IK 失败后，再尝试不考虑碰撞的 IK，只诊断不执行。若得到解，再检查该解的碰撞；若仍无解，不能据此断言物理不可达。
+- 返回 -31 表示在当前求解条件下未找到 IK 解，不等于已确认发生碰撞。诊断解的碰撞也不代表上一次搜索内部所有候选解的碰撞。
+
+机械臂自身、SPAD及场景中其他障碍物的检查继续保留。旧日志未记录的碰撞对无法事后恢复。

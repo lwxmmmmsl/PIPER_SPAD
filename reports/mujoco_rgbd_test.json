@@ -1,0 +1,10 @@
+{
+  "state": "PASS",
+  "maximum_depth_error_m": 7.450580596923828e-09,
+  "checks": [
+    "optical_z_depth",
+    "intrinsics_from_fovy",
+    "optical_to_base_extrinsics",
+    "pixel_backprojection_on_known_plane"
+  ]
+}

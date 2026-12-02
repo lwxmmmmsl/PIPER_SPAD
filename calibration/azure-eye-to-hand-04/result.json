@@ -1,0 +1,78 @@
+{
+  "T_base_cam": [
+    [
+      -0.6053034682418493,
+      -0.07272824060565597,
+      -0.7926653230416765,
+      0.38526774695770755
+    ],
+    [
+      0.7958779652306633,
+      -0.07235781941878858,
+      -0.6011178007921744,
+      0.26331426391318763
+    ],
+    [
+      -0.01363729425581923,
+      -0.994723554052769,
+      0.10168124319664619,
+      0.10936518203444792
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_ee_tag_estimated": [
+    [
+      -0.17897232844621436,
+      0.013008194576113508,
+      0.9837681091214583,
+      0.003648260799472661
+    ],
+    [
+      0.021631361951833,
+      0.9997229085822923,
+      -0.00928386966031097,
+      -0.000368691104801784
+    ],
+    [
+      -0.9836162818043672,
+      0.019618688274979597,
+      -0.1792041217152105,
+      0.1288628083092559
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "translation_rms_m": 0.03524181380609421,
+  "rotation_rms_deg": 1.9739225136454823,
+  "translation_max_m": 0.055813847720501866,
+  "rotation_max_deg": 3.015653419186748,
+  "sample_count": 16,
+  "validated": false,
+  "note": "In-sample mount consistency only; independent physical validation required. Firmware ee frame, not assumed link6 or SPAD TCP.",
+  "camera_frame": "rgb_camera_link",
+  "base_frame": "base_link",
+  "base_frame_assumption": "Verify firmware base matches URDF base_link before use",
+  "configuration": {
+    "family": "tagStandard41h12",
+    "tag_id": 5,
+    "tag_size_m": 0.025,
+    "image_topic": "/rgb/image_raw",
+    "camera_info_topic": "/rgb/camera_info",
+    "pose_topic": "/apriltag/pose",
+    "robot_pose_topic": "/end_pose_stamped",
+    "max_age_s": 0.5,
+    "max_pair_skew_s": 0.1,
+    "max_reprojection_error_px": 2.0,
+    "min_samples": 15,
+    "note": "5 mm per cell; 9-cell overall image, 5-cell detection boundary. Verify printed dimensions. No robot commands."
+  }
+}

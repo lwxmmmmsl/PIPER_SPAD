@@ -1,0 +1,27 @@
+{
+  "state": "PASS",
+  "read_only": true,
+  "counts": {
+    "tag_poses": 170,
+    "robot_poses": 286
+  },
+  "details": {
+    "tag_poses": {
+      "frame_id": "rgb_camera_link",
+      "position": [
+        -0.09290376051866403,
+        0.02633944138820718,
+        0.3555225370711771
+      ]
+    },
+    "robot_poses": {
+      "frame_id": "",
+      "position": [
+        0.04924,
+        -0.008251,
+        0.161345
+      ]
+    }
+  },
+  "camera_info_received": true
+}

@@ -1,0 +1,14 @@
+{
+  "family": "tagStandard41h12",
+  "tag_id": 5,
+  "tag_size_m": 0.025,
+  "image_topic": "/rgb/image_raw",
+  "camera_info_topic": "/rgb/camera_info",
+  "pose_topic": "/apriltag/pose",
+  "robot_pose_topic": "/end_pose_stamped",
+  "max_age_s": 0.5,
+  "max_pair_skew_s": 0.1,
+  "max_reprojection_error_px": 2.0,
+  "min_samples": 15,
+  "note": "5 mm per cell; 9-cell overall image, 5-cell detection boundary. Verify printed dimensions. No robot commands."
+}

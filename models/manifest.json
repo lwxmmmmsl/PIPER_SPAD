@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "models": {
+    "leaf_segmentation": {
+      "path": "/home/user/workspace/lwx/perception/runs/leaf_seg_add_tomato/weights/best.pt",
+      "sha256": "ebe9fbe57bd940d7db5fcae906c89fd1c9f438cf9e146d72ff074f6621079e0d",
+      "bytes": 23851636,
+      "status": "offline inference tested on runs/real-vision-001/rgb.png; accuracy and closed-loop targets unvalidated",
+      "model_id": "leaf_segmentation",
+      "version": "ebe9fbe57bd9",
+      "artifact_uri": "/home/user/workspace/lwx/perception/runs/leaf_seg_add_tomato/weights/best.pt",
+      "license": "unknown; confirm before redistribution",
+      "task": "instance_segmentation",
+      "architecture": "Ultralytics YOLO segmentation; exact exported variant to document",
+      "class_names": [
+        "Leaf"
+      ],
+      "input_spec": "BGR HWC image",
+      "preprocessing": "Ultralytics predict, retina_masks=True",
+      "postprocessing": "confidence >= 0.4, leaf class case-insensitive",
+      "runtime_requirements": "PIPER_SPAD perception profile; see environments/perception.lock.txt"
+    },
+    "ocr_weights": {
+      "path": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_PP-OCRv3_rec_infer/inference.pdiparams",
+      "sha256": "2cea2de604d8a75fd9151b54ea2dd027659fb8cb777cde377224581110dbff13",
+      "bytes": 8916816,
+      "status": "one recorded screen tested; live freshness unvalidated",
+      "model_id": "ocr_weights",
+      "version": "2cea2de604d8",
+      "artifact_uri": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_PP-OCRv3_rec_infer/inference.pdiparams",
+      "license": "unknown; confirm before redistribution",
+      "task": "numeric_screen_recognition",
+      "architecture": "en_PP-OCRv3_rec / SVTR-LCNet",
+      "dictionary": "ocr_dictionary",
+      "input_spec": "numeric ROI, BGR",
+      "preprocessing": "rotation; height 48; width >=320; normalize [-1,1]",
+      "postprocessing": "CTC greedy decode, exact numeric parse, range validation",
+      "runtime_requirements": "PIPER_SPAD perception profile; see environments/perception.lock.txt"
+    },
+    "ocr_model": {
+      "path": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_PP-OCRv3_rec_infer/inference.pdmodel",
+      "sha256": "f0288362f754e815030929477f7b1f96fe2e913e197537288a01bd43f768d0ab",
+      "bytes": 1020915,
+      "status": "one recorded screen tested; live freshness unvalidated",
+      "model_id": "ocr_model",
+      "version": "f0288362f754",
+      "artifact_uri": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_PP-OCRv3_rec_infer/inference.pdmodel",
+      "license": "unknown; confirm before redistribution",
+      "task": "numeric_screen_recognition",
+      "architecture": "en_PP-OCRv3_rec / SVTR-LCNet",
+      "dictionary": "ocr_dictionary",
+      "input_spec": "numeric ROI, BGR",
+      "preprocessing": "rotation; height 48; width >=320; normalize [-1,1]",
+      "postprocessing": "CTC greedy decode, exact numeric parse, range validation",
+      "runtime_requirements": "PIPER_SPAD perception profile; see environments/perception.lock.txt"
+    },
+    "ocr_dictionary": {
+      "path": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_dict.txt",
+      "sha256": "5662df9d2d03f0e8ca0d3b0649d6acbab904b6a14b3d3521463c71c37c668ce3",
+      "bytes": 190,
+      "status": "one recorded screen tested; live freshness unvalidated",
+      "model_id": "ocr_dictionary",
+      "version": "5662df9d2d03",
+      "artifact_uri": "/home/user/workspace/lwx/widowx_codex_real/assets/ocr/en_dict.txt",
+      "license": "unknown; confirm before redistribution",
+      "task": "numeric_screen_recognition",
+      "architecture": "en_PP-OCRv3_rec / SVTR-LCNet",
+      "dictionary": "ocr_dictionary",
+      "input_spec": "numeric ROI, BGR",
+      "preprocessing": "rotation; height 48; width >=320; normalize [-1,1]",
+      "postprocessing": "CTC greedy decode, exact numeric parse, range validation",
+      "runtime_requirements": "PIPER_SPAD perception profile; see environments/perception.lock.txt"
+    }
+  }
+}

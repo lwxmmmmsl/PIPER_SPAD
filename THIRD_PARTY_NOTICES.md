@@ -1,0 +1,5 @@
+# 来源和许可
+
+项目总体开源许可证尚未指定。MuJoCo模型与ROS控制接入来自本机agilex_arm，MoveIt配置复用piper_ros的piper_with_gripper_moveit。植物、SPAD网格和权重由用户提供，许可不得视为项目许可。大型文件不直接提交Git。
+
+OCR改造自widowx_codex_real/real_core/spad_ocr.py；历史迁移来源记录保留在docs/migration_inventory.json，仅用于溯源，不是当前运行依赖。当前glTF转换器位于mujoco/scripts/convert_plant.py，使用trimesh/Pillow处理节点、材质和轴向。外部分发前需逐项核对上游代码、模型和训练数据授权。

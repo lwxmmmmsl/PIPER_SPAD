@@ -1,0 +1,1 @@
+资源来源、依赖与SHA256见manifest.json；运行tools/verify_resources.py校验。当前MuJoCo植物源在assets/plants，生成网格在mujoco/models。仪器源模型来自清单记录的本机路径，需迁移时一并复制。大型资源不提交Git。

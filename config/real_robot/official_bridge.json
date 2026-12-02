@@ -1,0 +1,19 @@
+{
+  "execution_enabled": false,
+  "robot_urdf": "/home/user/workspace/lwx/PIPER_SPAD/real_robot/models/spad/robot.urdf",
+  "feedback_topic": "/joint_states_single",
+  "command_topic": "/joint_ctrl_single",
+  "state_topic": "/piper/joint_states",
+  "arm_action": "/piper_arm/follow_joint_trajectory",
+  "gripper_action": "/piper_gripper/gripper_cmd",
+  "driver_gripper_multiplier": 1,
+  "speed_percent": 10,
+  "gripper_effort": 1.0,
+  "rate_hz": 50,
+  "feedback_timeout_s": 0.5,
+  "max_joint_speed_rad_s": 0.3,
+  "path_tolerance_rad": 0.2,
+  "goal_tolerance_rad": 0.01,
+  "settle_timeout_s": 5,
+  "gripper_tolerance_m": 0.002
+}

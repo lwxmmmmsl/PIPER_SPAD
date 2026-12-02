@@ -1,0 +1,119 @@
+{
+  "retreat_distance_m": 0.03,
+  "mock_reading": 42.3,
+  "hold_s": 3.0,
+  "position_tolerance_m": 0.005,
+  "orientation_tolerance_rad": 0.05,
+  "planning_position_tolerance_m": 0.001,
+  "planning_orientation_tolerance_rad": 0.005,
+  "operation_timeout_s": 60,
+  "flange_offset_base_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "flange_correction": {
+    "max_attempts": 2,
+    "max_translation_step_m": 0.003,
+    "max_rotation_step_deg": 1.0,
+    "settle_timeout_s": 2.0
+  },
+  "normal_rotation_angles_deg": [
+    0
+  ],
+  "position_priority_fallback": false,
+  "attitude_fallback_limit_deg": 20.0,
+  "attitude_fallback_step_deg": 5.0,
+  "tool_orientation": "leaf_normal_radial_orthogonal",
+  "tcp_offset_gripper_base_m": [0.015, 0.0, 0.11],
+  "startup_joint6_rotation_deg": 0.0,
+  "robot_urdf": "/home/user/workspace/lwx/PIPER_SPAD/real_robot/models/spad/robot.urdf",
+  "sleep_pose": null,
+  "readout_pose": null,
+  "capture_command": [
+    "/usr/bin/python3",
+    "/home/user/workspace/lwx/PIPER_SPAD/real_robot/scripts/run_vision.py",
+    "--capture-only",
+    "--calibration",
+    "/home/user/workspace/lwx/PIPER_SPAD/calibration/azure-eye-to-hand-05/result.json",
+    "--output",
+    "{output}"
+  ],
+  "camera_max_age_s": 2,
+  "ocr_timeout_s": 30.0,
+  "readout_frame_count": 15,
+  "readout_ocr_required": false,
+  "joint_states_topic": "/piper/joint_states",
+  "raw_joint_states_topic": "/joint_states_single",
+  "joint_command_topic": "/joint_ctrl_single",
+  "moveit": {
+    "backend": "real_moveit",
+    "base_frame": "base_link",
+    "tool_frame": "link6",
+    "tool_semantics": "diagnostic flange only; NOT the uncalibrated instrument measurement TCP",
+    "group": "arm",
+    "action": "/move_action",
+    "planning_time_s": 5.0,
+    "operation_timeout_s": 30.0,
+    "position_tolerance_m": 0.004,
+    "orientation_tolerance_rad": 0.035,
+    "feedback_timeout_s": 0.5,
+    "settle_samples": 10,
+    "velocity_scale": 0.1,
+    "acceleration_scale": 0.1,
+    "execution_enabled": false,
+    "tool_calibrated": false,
+    "controller_verified": false,
+    "planning_scene_verified": false
+  },
+  "gripper": {
+    "action": "/piper_gripper/gripper_cmd",
+    "joint_states_topic": "/piper/joint_states",
+    "feedback_joint": "joint7",
+    "open_position": 0.035,
+    "closed_position": 0.02,
+    "max_effort": 1.0,
+    "tolerance": 0.002,
+    "timeout_s": 10,
+    "open_joints": {
+      "joint7": 0.035,
+      "joint8": -0.035
+    },
+    "closed_joints": {
+      "joint7": 0.02,
+      "joint8": -0.02
+    }
+  },
+  "execution_enabled": true,
+  "tool_calibrated": true,
+  "controller_verified": true,
+  "planning_scene_verified": true,
+  "camera_calibrated": true,
+  "gripper_verified": true,
+  "robot_srdf": "/home/user/workspace/lwx/PIPER_SPAD/real_robot/models/spad/robot.srdf",
+  "bridge_config": "config/real_robot/official_bridge.json",
+  "instrument_mount": "config/real_robot/instrument_mount.json",
+  "named_joint_targets": {
+    "sleep": {
+      "joint1": 0.0,
+      "joint2": 0.0,
+      "joint3": 0.0,
+      "joint4": 0.0,
+      "joint5": 0.0,
+      "joint6": 0.0,
+      "joint7": 0.035,
+      "joint8": -0.035
+    },
+    "readout": {
+      "joint1": -0.09018548,
+      "joint2": 1.422767528,
+      "joint3": -0.733502756,
+      "joint4": -1.3766281480000002,
+      "joint5": -0.8069768840000001,
+      "joint6": -1.9817256200000002,
+      "joint7": 0.035,
+      "joint8": -0.035
+    }
+  },
+  "named_joint_tolerance_rad": 0.01
+}

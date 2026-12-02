@@ -1,0 +1,47 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv*/
+build/
+install/
+log/
+runs/
+assets/cache/
+assets/generated/
+models/weights/
+calibration/deployments/
+*.usd
+*.usda
+*.usdc
+*.STL
+*.stl
+*.pt
+*.onnx
+*.engine
+*.pdiparams
+*.pdmodel
+*.log
+core
+
+.conda/
+
+# Local original model backups and generated MuJoCo/URDF assets
+mujoco/backups/
+mujoco/models/spad/
+
+mujoco/models/plant/
+mujoco/models/measurement/
+
+# Downloaded plant source assets
+assets/plants/
+
+# 本地调试生成的截图、OCR 中间图和临时结果
+MUJOCO_LOG.TXT
+debug/*.roi*.png
+debug/image.png
+debug/template_test*/
+debug/qwen_result*/
+debug/template_ocr_result*/
+debug/templates/
+debug/*.json

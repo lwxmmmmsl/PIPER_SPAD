@@ -1,0 +1,1 @@
+权重路径和SHA256记录在manifest.json。迁移时复制相应模型并更新路径；使用tools/verify_resources.py校验。模型许可和训练数据授权需单独保留。

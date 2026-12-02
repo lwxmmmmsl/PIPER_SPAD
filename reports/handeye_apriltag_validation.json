@@ -1,0 +1,10 @@
+{
+  "state": "OFFLINE_PASS_LIVE_UNVERIFIED",
+  "tests_passed": 4,
+  "family": "tagStandard41h12",
+  "id": 5,
+  "detection_edge_m": 0.025,
+  "hardware_commands_sent": false,
+  "live_probe": "No CameraInfo or robot pose received in 12-second domain-0 probe; see azure_apriltag_live_probe.json",
+  "calibration_performed": false
+}

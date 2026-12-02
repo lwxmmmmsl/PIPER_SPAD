@@ -1,0 +1,19 @@
+{
+  "execution_enabled": true,
+  "robot_urdf": "../piper_ros/src/piper_description/urdf/piper_description.urdf",
+  "feedback_topic": "/piper/feedback_raw",
+  "command_topic": "/piper/command",
+  "state_topic": "/piper/joint_states",
+  "arm_action": "/piper_unloaded_arm/follow_joint_trajectory",
+  "gripper_action": "/piper_unloaded_gripper/gripper_cmd",
+  "driver_gripper_multiplier": 1,
+  "speed_percent": 5,
+  "gripper_effort": 0.5,
+  "rate_hz": 50,
+  "feedback_timeout_s": 0.5,
+  "max_joint_speed_rad_s": 0.03,
+  "path_tolerance_rad": 0.05,
+  "goal_tolerance_rad": 0.005,
+  "settle_timeout_s": 5,
+  "gripper_tolerance_m": 0.002
+}
