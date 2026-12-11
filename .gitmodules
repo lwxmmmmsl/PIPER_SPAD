@@ -1,3 +1,16 @@
 [submodule "external/src/realsense-ros"]
 	path = external/src/realsense-ros
 	url = https://github.com/IntelRealSense/realsense-ros.git
+
+[submodule "external/src/piper_ros"]
+	path = external/src/piper_ros
+	url = https://github.com/agilexrobotics/piper_ros.git
+	branch = humble
+
+[submodule "external/src/agilex_arm_mujoco"]
+	path = external/src/agilex_arm_mujoco
+	url = https://github.com/yanyuze1/agilex_arm_mujoco.git
+
+[submodule "external/src/agilex_ws"]
+	path = external/src/agilex_ws
+	url = https://github.com/yanyuze1/agilex_ws.git
