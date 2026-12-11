@@ -12,12 +12,21 @@
 ros2 launch azure_kinect_ros_driver driver.launch.py
 ```
 
+如果标定 RealSense D435i，则改为：
+
+```bash
+ros2 launch realsense2_camera rs_launch.py \
+  enable_color:=true enable_depth:=true align_depth.enable:=true
+```
+
 机械臂驱动终端：
 
 ```bash
 #export ROS_DOMAIN_ID=0
-source ~/workspace/lwx/piper_ros/install/setup.bash
-ros2 launch piper start_single_piper.launch.py can_port:=can0 auto_enable:=false gripper_exist:=true gripper_val_mutiple:=2 log_level:=warn
+source "${PIPER_SPAD_PIPER_ROS_WS:-../piper_ros}/install/setup.bash"
+ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 ros2 run piper piper_single_ctrl --ros-args \
+  -p can_port:=can0 -p auto_enable:=false -p enable_gripper_on_enable:=false \
+  -p gripper_exist:=true -p gripper_val_mutiple:=1 --log-level warn
 ```
 
 ## 2. 启动标签检测
@@ -25,7 +34,7 @@ ros2 launch piper start_single_piper.launch.py can_port:=can0 auto_enable:=false
 新终端进入项目，设置通信参数：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 export PIPER_SPAD_ROS_DOMAIN_ID=0
 export PIPER_SPAD_ROS_LOCALHOST_ONLY=0
 ./environments/run.sh ros -- python real_robot/scripts/apriltag_pose.py
@@ -45,14 +54,23 @@ ros2 topic echo /apriltag/pose geometry_msgs/msg/PoseStamped --once
 另开终端，**同样设置两个通信参数**：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 export PIPER_SPAD_ROS_DOMAIN_ID=0
 export PIPER_SPAD_ROS_LOCALHOST_ONLY=0
 ./environments/run.sh ros -- python real_robot/scripts/calibrate_eye_to_hand.py \
+  --config config/calibration/azure_apriltag.json \
   --output calibration/azure-eye-to-hand-05
 ```
 
-失能机械臂，移动到相机可完整看见标签的位置，使能机械臂，保存一组数据，重复这一过程采集最少15组数据，采集完后按c求解，q退出
+RealSense 使用：
+
+```bash
+./environments/run.sh ros -- python real_robot/scripts/calibrate_eye_to_hand.py \
+  --config config/calibration/realsense_d435i_apriltag.json \
+  --output calibration/realsense-d435i-eye-to-hand
+```
+
+失能机械臂或使用阻尼模式，移动到相机可完整看见标签的位置，使能机械臂，保存一组数据，重复这一过程采集最少15组数据，采集完后按c求解，q退出
 
 ```
 失能机械臂

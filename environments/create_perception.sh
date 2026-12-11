@@ -5,7 +5,11 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
     return 2
 fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-conda_bin=${PIPER_SPAD_CONDA_BIN:-/home/user/anaconda3/bin/conda}
+conda_bin=${PIPER_SPAD_CONDA_BIN:-$(command -v conda || true)}
+if [[ -z "$conda_bin" ]]; then
+    echo '找不到 conda；请先安装 Conda，或设置 PIPER_SPAD_CONDA_BIN。' >&2
+    exit 1
+fi
 prefix=${PIPER_SPAD_PERCEPTION_PREFIX:-$root/.conda/perception}
 if [[ -e "$prefix" ]]; then
     echo "目标目录已存在，不覆盖：$prefix" >&2

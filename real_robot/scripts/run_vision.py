@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Azure aligned RGB-D -> existing perception -> diagnostic base targets.
+"""Read-only RGB-D -> existing perception -> diagnostic base targets.
 No robot command publishers, action clients or enable calls.
 """
 import argparse,json,time,subprocess
@@ -33,11 +33,11 @@ def rectify(rgb,depth,K,D):
 def timestamp(msg):return msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
 
 class Capture(Node):
-    def __init__(self):
-        super().__init__('piper_spad_rgbd_capture');self.rgb=deque(maxlen=5);self.depth=deque(maxlen=5);self.infos={};self.bridge=CvBridge()
-        for topic,queue in [('/rgb/image_raw',self.rgb),('/depth_to_rgb/image_raw',self.depth)]:
+    def __init__(self,topics):
+        super().__init__('piper_spad_rgbd_capture');self.rgb=deque(maxlen=5);self.depth=deque(maxlen=5);self.infos={};self.bridge=CvBridge();self.topics=topics
+        for topic,queue in [(topics['rgb_topic'],self.rgb),(topics['depth_topic'],self.depth)]:
             self.create_subscription(Image,topic,queue.append,qos_profile_sensor_data)
-        for key,topic in [('rgb','/rgb/camera_info'),('depth','/depth_to_rgb/camera_info')]:
+        for key,topic in [('rgb',topics['rgb_info_topic']),('depth',topics['depth_info_topic'])]:
             self.create_subscription(CameraInfo,topic,lambda m,k=key:self.infos.__setitem__(k,m),qos_profile_sensor_data)
     def pair(self):
         if not self.rgb or not self.depth or len(self.infos)!=2:return None
@@ -48,8 +48,10 @@ class Capture(Node):
         a,b=self.infos['rgb'],self.infos['depth']
         if not r.header.frame_id or len({m.header.frame_id for m in (r,d,a,b)})!=1:raise ValueError('RGB/aligned depth/CameraInfo frames differ')
         if len({(m.width,m.height) for m in (r,d,a,b)})!=1:raise ValueError('Resolution mismatch')
-        if a.distortion_model not in ('plumb_bob','rational_polynomial') or a.distortion_model!=b.distortion_model:raise ValueError('Unsupported/mismatched distortion model')
-        if len(a.d)!=len(b.d) or not np.allclose(a.k,b.k) or not np.allclose(a.d,b.d):raise ValueError('Aligned depth does not share RGB intrinsics')
+        if a.distortion_model not in ('plumb_bob','rational_polynomial'):raise ValueError('Unsupported RGB distortion model')
+        # Aligned depth is already registered into the RGB pixel grid.  Some
+        # RealSense versions publish zero/empty distortion for the aligned
+        # depth CameraInfo, so do not require its K/D to equal RGB's K/D.
         K=np.asarray(a.k,dtype=float).reshape(3,3);D=np.asarray(a.d,dtype=float)
         if not np.isfinite(K).all() or not np.isfinite(D).all() or min(K[0,0],K[1,1])<=0:raise ValueError('Invalid camera intrinsics')
         rgb=self.bridge.imgmsg_to_cv2(r,'bgr8');z=depth_metres(self.bridge.imgmsg_to_cv2(d,'passthrough'),d.encoding)
@@ -60,7 +62,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--calibration',type=Path,default=ROOT/'calibration/azure-eye-to-hand-05/result.json')
     p.add_argument('--output',type=Path,required=True);p.add_argument('--capture-only',action='store_true');p.add_argument('--timeout',type=float,default=30)
-    a=p.parse_args();cal=json.loads(a.calibration.read_text());T=np.asarray(cal['T_base_cam'],float)
+    p.add_argument('--camera-profile',choices=('azure_kinect','realsense_d435i'),default='azure_kinect')
+    p.add_argument('--camera-config',type=Path,default=ROOT/'config/real_robot/camera_profiles.json')
+    a=p.parse_args();profiles=json.loads(a.camera_config.read_text());topics=profiles.get(a.camera_profile)
+    if not isinstance(topics,dict):raise ValueError('Unknown camera profile: '+a.camera_profile)
+    required=('rgb_topic','rgb_info_topic','depth_topic','depth_info_topic','source')
+    if not all(isinstance(topics.get(k),str) and topics[k] for k in required):raise ValueError('Incomplete camera profile: '+a.camera_profile)
+    cal=json.loads(a.calibration.read_text());T=np.asarray(cal['T_base_cam'],float)
     if T.shape!=(4,4) or not np.isfinite(T).all() or not np.allclose(T[3],[0,0,0,1]) or not np.allclose(T[:3,:3].T@T[:3,:3],np.eye(3),atol=1e-5) or not np.isclose(np.linalg.det(T[:3,:3]),1):raise ValueError('Invalid extrinsic matrix')
     # RealRun precreates its frame folder and opens capture.log before invoking us.
     if a.capture_only and a.output.is_dir():
@@ -71,7 +79,7 @@ def main():
     report={'state':'FAILED','read_only':True,'motion_allowed':False,'calibration_validated':cal.get('validated',False),'calibration_file':str(a.calibration.resolve()),'calibration_translation_rms_m':cal.get('translation_rms_m')}
     node=None
     try:
-        rclpy.init();node=Capture();end=time.monotonic()+a.timeout;pair=None
+        rclpy.init();node=Capture(topics);end=time.monotonic()+a.timeout;pair=None
         while time.monotonic()<end:
             rclpy.spin_once(node,timeout_sec=.1);pair=node.pair()
             if pair is not None:break
@@ -81,7 +89,7 @@ def main():
         if not np.any(np.isfinite(z)):raise ValueError('Aligned depth contains no valid values')
         if not cv2.imwrite(str(a.output/'rgb.png'),rgb):raise RuntimeError('Failed to save RGB')
         np.save(a.output/'depth_m.npy',z,allow_pickle=False)
-        meta={'K':K.tolist(),'T_robot_base_camera_optical':T.tolist(),'base_frame':cal['base_frame'],'camera_frame':r.header.frame_id,'capture_timestamp_unix_s':timestamp(r),'simulation_time_s':timestamp(r),'source':'real_azure_kinect','rgb_stamp_s':timestamp(r),'depth_stamp_s':timestamp(d),'pair_skew_s':abs(timestamp(r)-timestamp(d)),'depth_encoding_original':d.encoding,'rectified':True,'original_distortion':D.tolist(),'distortion':[0.]*len(D),'calibration_validated':cal.get('validated',False),'motion_allowed':False}
+        meta={'K':K.tolist(),'T_robot_base_camera_optical':T.tolist(),'base_frame':cal['base_frame'],'camera_frame':r.header.frame_id,'capture_timestamp_unix_s':timestamp(r),'simulation_time_s':timestamp(r),'source':topics['source'],'camera_profile':a.camera_profile,'rgb_topic':topics['rgb_topic'],'depth_topic':topics['depth_topic'],'rgb_stamp_s':timestamp(r),'depth_stamp_s':timestamp(d),'pair_skew_s':abs(timestamp(r)-timestamp(d)),'depth_encoding_original':d.encoding,'rectified':True,'original_distortion':D.tolist(),'distortion':[0.]*len(D),'calibration_validated':cal.get('validated',False),'motion_allowed':False}
         (a.output/'camera.json').write_text(json.dumps(meta,indent=2)+'\n')
         node.destroy_node();node=None;rclpy.shutdown()
         report.update(state='CAPTURED',depth_valid_fraction=float(np.isfinite(z).mean()))

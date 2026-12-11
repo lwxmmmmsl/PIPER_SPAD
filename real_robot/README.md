@@ -6,15 +6,41 @@
 
 相机、官方机械臂驱动、测量流程各一个终端。第三个终端自动启动MoveIt、robot_state_publisher和项目桥接，不需要第四个终端。
 
-## 终端1：相机
+## 终端1：相机（二选一）
 
-在已加载Azure Kinect驱动环境的终端：
+### Azure Kinect
 
 ```bash
 export ROS_DOMAIN_ID=0
 export ROS_LOCALHOST_ONLY=0
 ros2 launch azure_kinect_ros_driver driver.launch.py
 ```
+
+### RealSense D435i
+
+```bash
+export ROS_DOMAIN_ID=0
+export ROS_LOCALHOST_ONLY=0
+source external/install/setup.bash
+ros2 launch realsense2_camera rs_launch.py \
+  enable_color:=true enable_depth:=true align_depth.enable:=true
+```
+
+两种相机都输出同一套项目内部文件：`rgb.png`、`depth_m.npy` 和 `camera.json`。
+运行前只需在 `config/real_robot/measurement.json` 修改：
+
+```json
+"camera_profile": "azure_kinect"
+```
+
+或：
+
+```json
+"camera_profile": "realsense_d435i"
+```
+
+RealSense 必须使用单独的手眼标定结果；不要复用 Azure Kinect 的 `T_base_cam`。
+`camera_calibration_files` 已按 profile 分开配置，切换 `camera_profile` 后会自动选择对应标定文件；标定时使用 `config/calibration/realsense_d435i_apriltag.json`。
 
 ## 终端2：官方机械臂驱动
 
@@ -23,7 +49,7 @@ ros2 launch azure_kinect_ros_driver driver.launch.py
 ```bash
 conda deactivate  # 当前没有激活Conda时跳过
 source /opt/ros/humble/setup.bash
-source /home/user/workspace/lwx/piper_ros/install/setup.bash
+source "${PIPER_SPAD_PIPER_ROS_WS:-../piper_ros}/install/setup.bash"
 export ROS_DOMAIN_ID=0
 export ROS_LOCALHOST_ONLY=0
 ros2 run piper piper_single_ctrl --ros-args \
@@ -33,10 +59,39 @@ ros2 run piper piper_single_ctrl --ros-args \
 
 **auto_enable=true使能六轴；enable_gripper_on_enable=false禁止使能阶段发送夹爪指令。** 后续测量流程仍正常开合夹爪。该参数是本机 piper 驱动补丁，迁移后需同步修改并重新编译 piper 包；官方原版默认会闭爪。必须用夹爪倍率1。
 
+在新机器或更新 `piper_ros` 后，可从项目根目录一键同步并编译补丁：
+
+```bash
+./tools/setup_piper_ros_gripper_enable.sh
+```
+
+## 设置 readout 位置
+
+readout 是机械臂完成叶片测量后，用于观察 SPAD 屏幕的固定关节姿态。设置时不要启动测量流程，按以下步骤操作：
+
+1. **启动官方机械臂驱动**（使用上面的“终端2”命令），确认机械臂已正常反馈并处于可安全拖动/控制状态。
+2. **启动关节读取节点**：
+
+   ```bash
+   ros2 run piper piper_read_slave_joint --ros-args \
+     -p can_port:=can0 -p gripper_exist:=true
+   ```
+
+3. 手动或通过控制命令将机械臂移动到期望的 readout 姿态，只读取一次关节数据：
+
+   ```bash
+   ros2 topic echo /joint_states sensor_msgs/msg/JointState --once
+   ```
+
+将输出中的 `joint1`～`joint6` 以及夹爪开度记录下来，填入
+`config/real_robot/measurement.json` 的 `named_joint_targets.readout`。项目配置使用
+`joint7` 和 `joint8` 表示两根夹指，通常令 `joint8 = -joint7`；不要把整段终端输出原样粘贴进 JSON。
+设置完成后停止 `piper_read_slave_joint`，再启动相机和测量流程。sleep 姿态也可以用同样方法读取并填入 `named_joint_targets.sleep`。
+
 ## 终端3：测量流程
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 ./environments/run.sh ros -- python real_robot/scripts/run_measurement.py \
   --config config/real_robot/measurement.json --count 1 \
@@ -48,7 +103,7 @@ PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 如果需要像仿真 debug 模式一样跳过 MoveIt，在同一个第三终端使用：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 ./environments/run.sh ros -- python real_robot/scripts/run_measurement.py \
   --direct-position --config config/real_robot/measurement.json --count 1 \
@@ -82,7 +137,7 @@ PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 仿真（使用仿真的 URDF）：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 ./environments/run.sh ros -- python real_robot/scripts/publish_debug_frames.py \
   --urdf mujoco/models/measurement/robot.urdf \
   --joint-topic /joint_states
@@ -91,7 +146,7 @@ cd /home/user/workspace/lwx/PIPER_SPAD
 真机：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 ./environments/run.sh ros -- python real_robot/scripts/publish_debug_frames.py \
   --joint-topic /piper/joint_states
 ```

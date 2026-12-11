@@ -1,0 +1,15 @@
+{
+  "assets/spad_real/yl01_thin.urdf": "42d8b860cca25452ff608f8c6c3766fa6d8483ab8bcf30df465dc438a429a5c9",
+  "assets/spad_real/meshes/spad/body.stl": "5fce094eefc08c0cecffb0d27df33ac1af066fecf41608ab19bd4cc7ac33ef76",
+  "assets/spad_real/meshes/spad/upper_jaw.stl": "ecbeddd61a5d335722f305e36f6fa824ee6b35940c6d6865dd8d690eee4951dd",
+  "assets/spad_real/meshes/robot/base.stl": "69facd590abff70fa03431497ead2c7f1aabe616d55af594288e9bf36b1fd067",
+  "assets/spad_real/meshes/robot/gripper.stl": "6dbc189d3787ca62e09a8cf3f928ceca70c5c184a95c97ac6587805aa6a1ec6d",
+  "assets/spad_real/meshes/robot/gripper_bar.stl": "b54601da3f60eea180226b695bb95a9b29b187f22f5b74d9a523ac9785d9a518",
+  "assets/spad_real/meshes/robot/gripper_finger.stl": "6a459bd4ef07eb5c4687e258bd9564004e741437e2e668af7ed31964567d8f90",
+  "assets/spad_real/meshes/robot/gripper_prop.stl": "30fcd807817b7c9df6275d2c8100cfe0e7785aa6a1ec6d",
+  "assets/spad_real/meshes/robot/lower_forearm.stl": "1445950b7f5ce2cf374b98711df296acd6c2b4df24c3937b413bcb6beb037603",
+  "assets/spad_real/meshes/robot/shoulder.stl": "337b4cb7e9b637ee3dca6a737becf831fe5f95b790b34f9a97e5cf11475fc222",
+  "assets/spad_real/meshes/robot/upper_arm.stl": "b4550b3a79e83d0ca9e1a65e490ff4e25b667e8a7d8e94bab441851c96eb11fa",
+  "assets/spad_real/meshes/robot/upper_forearm.stl": "1a64efc97dc129bc277afee75c129de27721e8fedcad45a4ec8b251f44542f23",
+  "assets/spad_real/meshes/robot/wrist.stl": "8602fe1313765caceec64faff5ec919ec09c57c614b87f1c1c625dcef1e3df5a"
+}

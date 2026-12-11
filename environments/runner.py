@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -50,7 +51,18 @@ def main():
     if args.profile=='perception':
         env['PYTHONPATH'] += ':'+str(ROOT/'perception/src')
     if args.profile=='perception':
-        conda_sh=Path(os.environ.get('PIPER_SPAD_CONDA_SH','/home/user/anaconda3/etc/profile.d/conda.sh'))
+        configured=os.environ.get('PIPER_SPAD_CONDA_SH')
+        if configured:
+            conda_sh=Path(configured).expanduser()
+        else:
+            conda_bin=os.environ.get('CONDA_EXE') or shutil.which('conda')
+            if not conda_bin:
+                parser.error('找不到 conda；请设置 PIPER_SPAD_CONDA_SH 或 PIPER_SPAD_CONDA_BIN')
+            try:
+                base=subprocess.check_output([conda_bin,'info','--base'],text=True,stderr=subprocess.DEVNULL).strip()
+            except (OSError,subprocess.CalledProcessError):
+                parser.error('无法通过 conda info 获取 Conda 根目录；请设置 PIPER_SPAD_CONDA_SH')
+            conda_sh=Path(base)/'etc/profile.d/conda.sh'
         if not conda_sh.is_file(): parser.error(f'Missing Conda activation: {conda_sh}')
         env['PIPER_SPAD_CONDA_SH']=str(conda_sh)
         setup='source "$PIPER_SPAD_CONDA_SH"\nconda activate "$PIPER_SPAD_ENV_PREFIX"\n'

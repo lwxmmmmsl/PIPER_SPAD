@@ -1,0 +1,14 @@
+{
+  "family": "tagStandard41h12",
+  "tag_id": 5,
+  "tag_size_m": 0.025,
+  "image_topic": "/camera/color/image_raw",
+  "camera_info_topic": "/camera/color/camera_info",
+  "pose_topic": "/apriltag/pose",
+  "robot_pose_topic": "/end_pose_stamped",
+  "max_age_s": 0.5,
+  "max_pair_skew_s": 0.1,
+  "max_reprojection_error_px": 2.0,
+  "min_samples": 15,
+  "note": "RealSense D435i color stream; calibrate this camera separately from Azure Kinect."
+}

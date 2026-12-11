@@ -290,7 +290,7 @@
     <visual name="spad_body_0">
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="file:///home/user/workspace/lwx/widowx_codex/assets/spad_real/meshes/spad/body.stl" scale="0.9 0.9 0.558" />
+        <mesh filename="meshes/spad/body.stl" scale="0.9 0.9 0.558" />
       </geometry>
       <material name="spad_body_material_0">
         <color rgba=".93 .94 .92 1" />
@@ -312,7 +312,7 @@
     <visual name="spad_upper_jaw_0">
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="file:///home/user/workspace/lwx/widowx_codex/assets/spad_real/meshes/spad/upper_jaw.stl" scale="0.9 0.9 0.558" />
+        <mesh filename="meshes/spad/upper_jaw.stl" scale="0.9 0.9 0.558" />
       </geometry>
       <material name="spad_upper_jaw_material_0">
         <color rgba=".93 .94 .92 1" />

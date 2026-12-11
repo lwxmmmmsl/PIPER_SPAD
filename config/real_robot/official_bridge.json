@@ -1,6 +1,6 @@
 {
   "execution_enabled": false,
-  "robot_urdf": "/home/user/workspace/lwx/PIPER_SPAD/real_robot/models/spad/robot.urdf",
+  "robot_urdf": "real_robot/models/spad/robot.urdf",
   "feedback_topic": "/joint_states_single",
   "command_topic": "/joint_ctrl_single",
   "state_topic": "/piper/joint_states",

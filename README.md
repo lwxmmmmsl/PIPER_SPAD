@@ -1,46 +1,251 @@
 # PIPER_SPAD
 
-PIPER 携带 SPAD 的叶片测量项目。保留 **MuJoCo 仿真、ROS 2 真机接口、独立 perception 环境**。模型固定在右夹指 link8；安装参数仍是仿真预览，不是真机标定。
+[![Platform](https://img.shields.io/badge/platform-Ubuntu%2022.04-orange)](https://releases.ubuntu.com/22.04/)
+[![ROS](https://img.shields.io/badge/ROS-2%20Humble-blue)](https://docs.ros.org/en/humble/)
+[![Simulation](https://img.shields.io/badge/simulation-MuJoCo-green)](https://mujoco.org/)
 
-真机与仿真调用同一个测量流程：首次RGB-D → 分割/目标计算 → 姿态筛选 → 直接规划插入目标 → 闭合指令3秒 → 张开并确认 → +X撤离 → 读数/CSV → 下一目标 → sleep。法兰到位、限幅补偿、反馈失效与执行失败停止规则共用。
+PIPER 搭载 SPAD 叶片测量系统，包含 MuJoCo 仿真、ROS 2 真机控制、RGB-D 感知、叶片目标计算和读数采集流程。
 
-## 运行
+项目的核心测量顺序由 `common/` 统一实现，仿真和真机只替换硬件适配层：
 
-```bash
-# 项目根目录；无硬件、虚拟时间，验证共用流程
-/usr/bin/python3 tools/run_mock.py --count 2
-# 构建MuJoCo模型（植物转换在perception环境完成）
-./mujoco/prepare_measurement.sh
-# 仿真测量和录像
-DISPLAY=:1 ./mujoco/run_measurement.sh --launch-sim --count 1 --output runs/measurement-001
-# 真机部署检查：默认拒绝尚未标定/验证的配置，不启动硬件
-./environments/run.sh ros -- python real_robot/scripts/run_measurement.py --check
+```text
+sleep
+→ 夹爪闭合 3 秒并张开
+→ RGB-D + YOLO 只检测一次
+→ 按检测顺序选择叶片
+→ MoveIt IK/规划到 approach
+→ 插入目标位置
+→ 闭合夹爪 3 秒并张开
+→ retreat
+→ readout 采集 15 帧并执行 OCR（可选 Qwen 后备）
+→ 下一个叶片
+→ 全部完成后回 sleep
 ```
+
+> 当前项目不包含 Isaac Lab。大型模型、权重和运行产物不应直接提交到 Git；权重通过本地 `models/weights/` 或外部制品存储提供。
 
 ## 目录
 
-| 目录 | 用途 |
-| --- | --- |
-| `common/src/piper_spad_core` | 唯一测量顺序、目标姿态数学、数据契约、无硬件流程验证 |
-| `ros2/src/piper_spad_ros` | 共用MoveIt/法兰到位/补偿；真机动作与采集适配 |
-| `mujoco` | 仿真模型、相机、录像、场景碰撞策略和启动入口 |
-| `real_robot` | 真机部署入口、规划启动说明 |
-| `perception` | YOLO分割、深度几何、OCR工具 |
-| `config/perception` | 共用视觉目标参数 |
-| `config/real_robot` | 真机专用部署配置，默认禁用执行 |
-| `assets`, `models`, `calibration` | 模型资源索引、权重、标定资料 |
-| `environments` | 系统ROS与独立perception的环境入口 |
-| `tests`, `tools` | 有针对性的测试与工具 |
-| `runs`, `reports` | 运行产物、验证结果，不作为源代码 |
+- [项目状态](#项目状态)
+- [目录结构](#目录结构)
+- [外部工作区与 Git 子模块](#外部工作区与-git-子模块)
+- [环境](#环境)
+- [快速开始](#快速开始)
+- [配置重点](#配置重点)
+- [调试输出](#调试输出)
+- [测试](#测试)
+- [模型、权重和许可证](#模型权重和许可证)
+- [安全提示](#安全提示)
 
-## 说明
+## 项目状态
 
-- [相机标定](calibration/README.md)
-- [真实叶片识别](real_robot/VISION.md)
-- [环境安装与迁移](environments/README.md)
-- [MuJoCo操作](mujoco/MEASUREMENT.md)
-- [真机接入与未完成项](real_robot/README.md)
-- [共用流程与接口](docs/architecture.md)
-- [视觉目标规则](docs/vision_targets.md)
+- MuJoCo 单叶片及多阶段流程：已实现并有自动化测试。
+- ROS 2 Humble 真机适配：已实现官方 Piper topic/action bridge，需在实际硬件上继续验收。
+- Azure Kinect RGB-D：支持真实采集和手眼标定结果输入。
+- YOLO 叶片分割：支持 Ultralytics segmentation 权重。
+- OCR：支持 SVTR-LCNet；可在配置中启用 Qwen 图像识别后备。
+- 真实 SPAD 数值：必须以实际 OCR 结果为准；失败帧会保留在运行目录中。
 
-目前测量入口仍保存固定调试读数42.3，CSV标记 `valid_measurement=false`；OCR模块保留，但没有冒充真实测量。真机自动测量没有硬件验证，已添加官方 ROS 轨迹/夹爪桥接并通过模拟驱动接口测试；仍需真机验收、标定模型和相机采集适配。本次MuJoCo单叶片调试全流程已实测完成，包含闭合3秒、张开、撤离和返回；证据见 `runs/unified-flow-validation-002`。
+## 目录结构
+
+```text
+PIPER_SPAD/
+├── common/                 # 仿真和真机共用的测量状态机
+├── perception/             # YOLO、深度几何、OCR
+├── ros2/                   # ROS 2 运动适配和官方 topic/action bridge
+├── real_robot/             # 真机启动、标定、视觉采集
+├── mujoco/                 # MuJoCo 场景、模型转换和仿真入口
+├── config/                 # 感知、OCR、真机配置
+├── calibration/            # Azure Kinect 手眼标定结果
+├── assets/                 # 植物、SPAD 和其他本地资源
+├── models/                 # 模型清单和本地权重目录
+├── environments/           # ROS/perception 环境隔离入口
+├── tools/                  # 感知和资源检查工具
+├── tests/                  # 单元测试和流程测试
+├── debug/                  # 单图 OCR、模板匹配、Qwen 调试脚本
+└── runs/                   # 运行产物（不提交）
+```
+
+## 外部工作区与 Git 子模块
+
+ROS 驱动和 MuJoCo 工作区不复制进本仓库，推荐作为 Git submodule 管理。这样主项目保持轻量，同时可以固定外部依赖版本。首次添加子模块后，提交生成的 `.gitmodules` 和子模块指针；不要提交子模块的 `build/`、`install/`、日志或模型权重。
+
+### ROS 2 Piper 工作区
+
+官方仓库：`git@github.com:agilexrobotics/piper_ros.git`
+
+建议路径：`external/piper_ros/`
+
+```bash
+git submodule add git@github.com:agilexrobotics/piper_ros.git external/piper_ros
+git submodule update --init --recursive
+cd external/piper_ros
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+```
+
+使用其他路径时设置：
+
+```bash
+export PIPER_SPAD_PIPER_ROS_WS=/absolute/path/to/piper_ros
+```
+
+如果仓库尚未注册子模块，可先执行上面的 `git submodule add`；已有克隆只需要执行 `git submodule update --init --recursive`。设置 `PIPER_SPAD_PIPER_ROS_WS` 后，脚本会优先使用该路径。
+
+本项目使用的 Piper 驱动包含一个本地小补丁：
+`src/piper/piper/piper_ctrl_single_node.py` 增加 ROS 参数
+`enable_gripper_on_enable`。将它设为 `false` 时，机械臂使能阶段不会主动闭合夹爪；后续显式夹爪命令仍然有效。若使用官方上游原版，启动命令中的该参数会被拒绝或不起作用，请先把补丁同步到子模块并重新编译：
+
+```bash
+./tools/setup_piper_ros_gripper_enable.sh
+```
+
+如果工作区不在默认的 `../piper_ros` 或 `external/piper_ros`，指定路径：
+
+```bash
+./tools/setup_piper_ros_gripper_enable.sh --piper-ros /path/to/piper_ros
+```
+
+只修改源码、不编译可使用 `--no-build`，但正式启动前仍必须重新编译。
+
+真机启动示例：
+
+```bash
+ros2 run piper piper_single_ctrl --ros-args \
+  -p auto_enable:=true -p enable_gripper_on_enable:=false \
+  -p gripper_exist:=true -p gripper_val_mutiple:=1
+```
+
+该修改位于外部 `piper_ros` 工作区；本仓库用 `patches/piper_ros_enable_gripper_on_enable.patch` 固定补丁内容，不把外部工作区源码复制进来。
+
+### MuJoCo 工作区
+
+MuJoCo 依赖 AgileX 的 ROS workspace 和已编译的 simulator。当前脚本支持：
+
+```bash
+export PIPER_SPAD_MUJOCO_WS=/absolute/path/to/agilex_ws
+export PIPER_SPAD_MUJOCO_EXEC=/absolute/path/to/agilex_mujoco
+```
+
+推荐将包含 `agilex_ws` 和 MuJoCo simulator 源码的外部仓库放在 `external/agilex_arm/`。如果使用单独的 workspace 仓库，可以添加：
+
+```bash
+git submodule add https://github.com/yanyuze1/agilex_ws.git external/agilex_ws
+git submodule update --init --recursive
+```
+
+MuJoCo 二进制不提交到 Git，必须在本机按外部仓库说明编译。主项目只保存启动脚本和配置，不复制外部 `build/`、`install/` 或 ROS 日志。
+
+> 注意：本仓库的 MuJoCo 入口是适配层，不会替外部仓库自动下载或编译 simulator。路径和编译版本不一致时，请先检查 `mujoco/README.md`。
+
+## 环境
+
+系统要求：Ubuntu 22.04、ROS 2 Humble、MoveIt 2、Python 3、Conda（仅 perception 环境）。
+
+```bash
+./environments/run.sh ros --check
+./environments/run.sh perception --check
+./environments/create_perception.sh  # 新机器创建 perception 环境
+```
+
+环境入口说明见 [environments/README.md](environments/README.md)。
+
+## 快速开始
+
+### 无硬件流程测试
+
+```bash
+/usr/bin/python3 tools/run_mock.py --count 2
+```
+
+### MuJoCo 仿真
+
+```bash
+git submodule update --init --recursive
+export PIPER_SPAD_MUJOCO_WS=/absolute/path/to/agilex_ws
+export PIPER_SPAD_MUJOCO_EXEC=/absolute/path/to/agilex_mujoco
+./mujoco/prepare_measurement.sh
+DISPLAY=:1 ./mujoco/run_measurement.sh --launch-sim --count 1 --output runs/measurement-001
+```
+
+详细说明见 [mujoco/README.md](mujoco/README.md) 和 [mujoco/MEASUREMENT.md](mujoco/MEASUREMENT.md)。
+
+### 真机测量
+
+真机需要三个终端：Azure Kinect、官方 Piper 驱动、项目测量流程。先编译并 source ROS 子模块：
+
+```bash
+source /opt/ros/humble/setup.bash
+source external/piper_ros/install/local_setup.bash
+```
+
+然后运行：
+
+```bash
+PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
+./environments/run.sh ros -- python real_robot/scripts/run_measurement.py \
+  --config config/real_robot/measurement.json --count 1 \
+  --output runs/real-$(date +%Y%m%d-%H%M%S)
+```
+
+真机标定和三终端启动说明见 [real_robot/README.md](real_robot/README.md) 和 [calibration/README.md](calibration/README.md)。
+
+## 配置重点
+
+- `config/real_robot/measurement.json`：真机执行、相机采集、TCP 偏置、readout 帧数；修改 `camera_profile` 即可切换 Kinect/D435i。
+- `camera_profile`：选择 `azure_kinect` 或 `realsense_d435i`；两台相机必须分别标定。
+- `config/real_robot/camera_profiles.json`：两台相机的 RGB、对齐深度和 CameraInfo 主题。
+- `config/ocr.local.yaml`：OCR ROI、模型路径和可选 Qwen 配置。不要把 API key 提交到 Git。
+- `mujoco/config/measurement.json`：植物位置、旋转、相机和仿真测量参数。
+- `models/manifest.json`：YOLO/OCR 权重路径和 SHA256。
+- `calibration/*/result.json`：相机到机器人基座的手眼标定结果。
+
+项目配置中的仓库内文件统一使用相对项目根目录的路径；启动脚本加载配置后才解析为绝对路径。只有外部工作区使用环境变量指定，例如 `PIPER_SPAD_PIPER_ROS_WS`、`PIPER_SPAD_MUJOCO_WS` 和 `PIPER_SPAD_MUJOCO_EXEC`。运行目录中的诊断 JSON 可能记录解析后的绝对路径，但 `runs/` 不属于源代码。
+
+## 调试输出
+
+每次运行输出到独立目录：
+
+```text
+events.jsonl       # 状态机、IK、MoveIt、执行反馈
+summary.json       # 总体状态和失败原因
+vision/             # RGB-D、分割结果、目标坐标
+readout/            # readout 阶段保存的 15 帧和 OCR 日志
+measurements.csv    # 测量记录
+control.log         # MoveIt/bridge 日志
+```
+
+单图 OCR 调试：
+
+```bash
+./environments/run.sh perception -- python debug/ocr_image.py --image /path/to/image.png
+```
+
+模板匹配 + OCR 双重验证：
+
+```bash
+./environments/run.sh perception -- python debug/template_ocr.py \
+  --image /path/to/image.png --roi X Y W H --output debug/template_result
+```
+
+## 测试
+
+```bash
+python3 -m unittest discover -s tests -p 'mujoco_measurement.py'
+python3 -m unittest tests/test_measurement_sequence.py
+python3 -m unittest tests/official_protocol.py
+```
+
+测试不需要真实机器人，但真实部署仍需单独验证相机标定、TCP 安装、驱动反馈和机械臂安全边界。
+
+## 模型、权重和许可证
+
+模型权重位于本地 `models/weights/`，该目录默认被 Git 忽略。植物、SPAD 网格、YOLO 权重和 OCR 模型的授权由使用者负责确认；详细说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 安全提示
+
+真机运行前必须确认急停可用、夹爪安装牢固、TCP 偏置正确、相机标定有效，并确保只有一个控制节点向 Piper 发布命令。任何未验证的姿态或碰撞设置都不应直接用于无人值守运行。
+
+## 贡献与问题反馈
+
+提交问题时请附上：运行命令、配置文件（去除 API key）、`summary.json`、相关 `events.jsonl` 片段和软件版本。不要上传真实 API key、相机原始数据、机器人序列号或包含个人信息的运行录像。

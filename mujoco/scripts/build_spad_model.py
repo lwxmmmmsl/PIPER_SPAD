@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[2]
 WS=Path(os.environ.get('PIPER_SPAD_MUJOCO_WS',ROOT.parent/'agilex_arm/agilex_ws'))
 SRC=WS/'src/agilex_piper_mujoco/models'
 OUT=ROOT/'mujoco/models/spad';OUT.mkdir(parents=True,exist_ok=True)
-SPAD=ROOT.parent/'widowx_codex/assets/spad_real'
+SPAD=ROOT/'assets/spad_real'
 def numbers(s):return list(map(float,s.split()))
 def fmt(xs):return ' '.join(format(float(x),'.12g') for x in xs)
 def rpy(el):

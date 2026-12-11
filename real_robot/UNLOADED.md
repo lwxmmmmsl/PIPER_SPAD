@@ -9,7 +9,7 @@
 先停止旧PIPER控制节点、官方MoveIt demo及其他控制发布器，避免重复控制CAN。不要停止正在承重的机械臂或随意失能。每个实验终端先执行：
 
 ```bash
-cd /home/user/workspace/lwx/PIPER_SPAD
+cd "$(git rev-parse --show-toplevel)"
 export PIPER_SPAD_ROS_DOMAIN_ID=0
 export PIPER_SPAD_ROS_LOCALHOST_ONLY=0
 ```

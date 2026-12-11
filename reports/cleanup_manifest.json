@@ -1,5 +1,5 @@
 {
-  "archive": "/home/user/workspace/lwx/PIPER_SPAD_cleanup_20261116_193441.tar.gz",
+  "archive": "../PIPER_SPAD_cleanup_20261116_193441.tar.gz",
   "removed": [
     "runs/1",
     "runs/2",

@@ -34,9 +34,31 @@ def main():
             print('Deployment configuration complete; hardware has not been tested');return 0
         if not a.output:p.error('--output is required')
         output=a.output.resolve();control=None;log=None;run=None
-        # Resolve relative configuration paths against the project, not launch's cwd.
-        for key in ('robot_urdf','robot_srdf','bridge_config'):
-            cfg[key]=str((ROOT/Path(cfg[key])).resolve())
+        # Resolve project-owned paths against the repository root, not the
+        # caller's current directory.  Configuration files stay portable and
+        # the runtime still receives absolute paths after loading.
+        for key in ('robot_urdf','robot_srdf','bridge_config','instrument_mount'):
+            if cfg.get(key):
+                path=Path(cfg[key]).expanduser()
+                cfg[key]=str((path if path.is_absolute() else ROOT/path).resolve())
+        camera_config=Path(cfg.get('camera_config','config/real_robot/camera_profiles.json')).expanduser()
+        cfg['camera_config']=str((camera_config if camera_config.is_absolute() else ROOT/camera_config).resolve())
+        cfg['camera_profile']=str(cfg.get('camera_profile','azure_kinect'))
+        calibrations=cfg.get('camera_calibration_files',{})
+        if not isinstance(calibrations,dict) or not calibrations.get(cfg['camera_profile']):
+            raise ValueError('Missing camera calibration for profile: '+cfg['camera_profile'])
+        calibration=Path(calibrations[cfg['camera_profile']]).expanduser()
+        cfg['camera_calibration']=str((calibration if calibration.is_absolute() else ROOT/calibration).resolve())
+        command=[]
+        for token in cfg['capture_command']:
+            token=token.replace('{camera_profile}',cfg['camera_profile']).replace('{camera_config}',cfg['camera_config']).replace('{camera_calibration}',cfg['camera_calibration'])
+            path=Path(token).expanduser()
+            # The command contains one project script and one calibration
+            # result.  Leave the interpreter and {output} placeholder alone.
+            if not path.is_absolute() and (token.endswith('.py') or token.endswith('.json')):
+                token=str((ROOT/path).resolve())
+            command.append(token)
+        cfg['capture_command']=command
         bridge=json.loads(Path(cfg['bridge_config']).read_text())
         if not a.external_control and not a.direct_position:
             # Measurement's explicit execution authorization also controls its owned bridge.

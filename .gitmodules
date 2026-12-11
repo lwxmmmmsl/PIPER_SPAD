@@ -1,0 +1,3 @@
+[submodule "external/src/realsense-ros"]
+	path = external/src/realsense-ros
+	url = https://github.com/IntelRealSense/realsense-ros.git

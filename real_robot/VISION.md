@@ -11,7 +11,7 @@ PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 
 输出目录每次换新。添加 `--capture-only` 可只采图。
 
-使用 `/rgb/image_raw` 和 `/depth_to_rgb/image_raw` 及对应CameraInfo。检查时间戳、坐标系和分辨率后，同时去畸变，将深度转成米；再调用现有perception环境的CPU分割和目标计算。
+Azure Kinect 使用 `/rgb/image_raw` 和 `/depth_to_rgb/image_raw`；RealSense D435i 使用 `/camera/color/image_raw` 和 `/camera/aligned_depth_to_color/image_raw`，两者都读取对应 CameraInfo。检查时间戳、坐标系和分辨率后，同时去畸变，将深度转成米；再调用现有 perception 环境的 CPU 分割和目标计算。通过 `config/real_robot/measurement.json` 的 `camera_profile` 切换。
 
 | 查看文件 | 用途 |
 | --- | --- |

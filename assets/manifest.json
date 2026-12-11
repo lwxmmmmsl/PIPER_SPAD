@@ -3,42 +3,42 @@
   "source": "user-provided local assets",
   "assets": {
     "tomato_plant": {
-      "path": "/home/user/workspace/lwx/widowx_codex/assets/tomato_plant.glb",
+      "path": "assets/plants/tomato_plant.glb",
       "sha256": "de75082a7e83c12696ea5ed48c2104da43f1e3dedb961d22831329dd0030360a",
       "bytes": 2378240
     },
     "instrument_urdf": {
-      "path": "/home/user/workspace/lwx/widowx_codex/assets/spad_real/yl01_thin.urdf",
+      "path": "assets/spad_real/yl01_thin.urdf",
       "sha256": "42d8b860cca25452ff608f8c6c3766fa6d8483ab8bcf30df465dc438a429a5c9",
       "bytes": 2135
     },
     "instrument_body": {
-      "path": "/home/user/workspace/lwx/widowx_codex/assets/spad_real/meshes/spad/body.stl",
+      "path": "assets/spad_real/meshes/spad/body.stl",
       "sha256": "5fce094eefc08c0cecffb0d27df33ac1af066fecf41608ab19bd4cc7ac33ef76",
       "bytes": 70284
     },
     "instrument_upper_jaw": {
-      "path": "/home/user/workspace/lwx/widowx_codex/assets/spad_real/meshes/spad/upper_jaw.stl",
+      "path": "assets/spad_real/meshes/spad/upper_jaw.stl",
       "sha256": "ecbeddd61a5d335722f305e36f6fa824ee6b35940c6d6865dd8d690eee4951dd",
       "bytes": 14284
     },
     "widowx_mount_reference_only": {
-      "path": "/home/user/workspace/lwx/widowx_codex/assets/spad_real/mount.json",
+      "path": "assets/spad_real/mount.json",
       "sha256": "e4e41348739934b24ab513d6958b24bafe34cd4dfe933a8d4ae79d7578414497",
       "bytes": 533
     },
     "potted_plant_02": {
-      "path": "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/potted_plant_02_4k.gltf",
+      "path": "assets/plants/potted_plant_02_4k.gltf/potted_plant_02_4k.gltf",
       "sha256": "f42b377672b3e32e3ab71d15225b5af6135184ba5e7c7762c6b71fbf3fea70ce",
       "dependency_sha256": {
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/potted_plant_02_4k.gltf": "f42b377672b3e32e3ab71d15225b5af6135184ba5e7c7762c6b71fbf3fea70ce",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/potted_plant_02.bin": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_nor_gl_4k.jpg": "afb17402229f42976a514c6d3976b67c6b912d89c74250041d877a7005f91224",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_diff_4k.jpg": "edec3dd48e62fc685d1f93618ca5c281a5e44b4a1eb4d0ebea43c5f78513dd76",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_rough_4k.jpg": "b07e16760ab1aa860f6dd44c44a5bb94dba0d8aa2420c9f423d7e7506303aa66",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_nor_gl_4k.jpg": "0edd8878fc9cc81fe6673d1548f405c0287381987bd717108fd2bdebaa0bc27b",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_diff_4k.jpg": "740e36eb5bb00934e5780eac98e5617d9abb23a82a5e089693e72297e850bcea",
-        "/home/user/workspace/lwx/PIPER_SPAD/assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_rough_4k.jpg": "52ee107aa6b7f50c528bf330da07a345baa3d50e221916282b64469c43909327"
+        "assets/plants/potted_plant_02_4k.gltf/potted_plant_02_4k.gltf": "f42b377672b3e32e3ab71d15225b5af6135184ba5e7c7762c6b71fbf3fea70ce",
+        "assets/plants/potted_plant_02_4k.gltf/potted_plant_02.bin": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_nor_gl_4k.jpg": "afb17402229f42976a514c6d3976b67c6b912d89c74250041d877a7005f91224",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_diff_4k.jpg": "edec3dd48e62fc685d1f93618ca5c281a5e44b4a1eb4d0ebea43c5f78513dd76",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_pot_rough_4k.jpg": "b07e16760ab1aa860f6dd44c44a5bb94dba0d8aa2420c9f423d7e7506303aa66",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_nor_gl_4k.jpg": "0edd8878fc9cc81fe6673d1548f405c0287381987bd717108fd2bdebaa0bc27b",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_diff_4k.jpg": "740e36eb5bb00934e5780eac98e5617d9abb23a82a5e089693e72297e850bcea",
+        "assets/plants/potted_plant_02_4k.gltf/textures/potted_plant_02_leaves_rough_4k.jpg": "52ee107aa6b7f50c528bf330da07a345baa3d50e221916282b64469c43909327"
       },
       "usage": "Active MuJoCo plant; original tomato preserved",
       "license_status": "User supplied download; license file not present in local package"

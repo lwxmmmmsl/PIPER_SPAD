@@ -5,7 +5,7 @@ from PIL import Image
 from measurement_config import config_args
 config_path,cfg=config_args()
 ROOT=Path(__file__).resolve().parents[2];out=ROOT/'mujoco/models/plant';out.mkdir(parents=True,exist_ok=True)
-source=Path(cfg['plant'].get('source',str(ROOT.parent/'widowx_codex/assets/tomato_plant.glb')))
+source=Path(cfg['plant'].get('source',str(ROOT/'assets/plants/tomato_plant.glb')))
 if not source.is_absolute():source=ROOT/source
 scene=trimesh.load(source,force='scene');parts=[];all_vertices=[];offset=0
 

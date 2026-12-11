@@ -1,0 +1,16 @@
+{
+  "azure_kinect": {
+    "rgb_topic": "/rgb/image_raw",
+    "rgb_info_topic": "/rgb/camera_info",
+    "depth_topic": "/depth_to_rgb/image_raw",
+    "depth_info_topic": "/depth_to_rgb/camera_info",
+    "source": "azure_kinect"
+  },
+  "realsense_d435i": {
+    "rgb_topic": "/camera/color/image_raw",
+    "rgb_info_topic": "/camera/color/camera_info",
+    "depth_topic": "/camera/aligned_depth_to_color/image_raw",
+    "depth_info_topic": "/camera/aligned_depth_to_color/camera_info",
+    "source": "realsense_d435i"
+  }
+}

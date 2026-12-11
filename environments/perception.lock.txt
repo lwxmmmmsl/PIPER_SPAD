@@ -24,7 +24,7 @@ numpy==1.26.4
 nvidia-ml-py==13.615.71
 opencv-python==4.10.0.84
 opt-einsum==3.3.0
-packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1785888127/work
+packaging==25.0
 paddlepaddle==2.6.2
 pillow==12.3.0
 polars==2.0.0
