@@ -14,7 +14,7 @@ if [[ -n "${PIPER_SPAD_PIPER_ROS_WS:-}" ]]; then
 elif [[ -d "$ROOT/../piper_ros" ]]; then
     PIPER_WS="$ROOT/../piper_ros"
 else
-    PIPER_WS="$ROOT/external/piper_ros"
+    PIPER_WS="$ROOT/external/src/piper_ros"
 fi
 BUILD=1
 

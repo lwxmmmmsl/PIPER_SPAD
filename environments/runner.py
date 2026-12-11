@@ -81,7 +81,12 @@ def main():
         env['ROS_LOCALHOST_ONLY']=localhost
         env['ROS_LOG_DIR']=str(ROOT/'runs/ros-logs')
         setup += 'source /opt/ros/humble/setup.bash\n'
-        driver=Path(os.environ.get('PIPER_SPAD_PIPER_ROS_WS', str(ROOT.parent/'piper_ros'))).expanduser().resolve()
+        configured_driver=os.environ.get('PIPER_SPAD_PIPER_ROS_WS')
+        if configured_driver:
+            driver=Path(configured_driver).expanduser().resolve()
+        else:
+            candidates=(ROOT/'external/src/piper_ros',ROOT.parent/'piper_ros')
+            driver=next((path for path in candidates if path.is_dir()),candidates[0]).resolve()
         driver_setup=driver/'install/local_setup.bash'
         if not driver_setup.is_file(): parser.error(f'Missing compiled piper_ros overlay: {driver_setup}')
         env['PIPER_SPAD_DRIVER_OVERLAY']=str(driver_setup)

@@ -68,29 +68,52 @@ PIPER_SPAD/
 
 ## 外部工作区与 Git 子模块
 
-ROS 驱动和 MuJoCo 工作区不复制进本仓库，推荐作为 Git submodule 管理。这样主项目保持轻量，同时可以固定外部依赖版本。首次添加子模块后，提交生成的 `.gitmodules` 和子模块指针；不要提交子模块的 `build/`、`install/`、日志或模型权重。
+ROS 驱动、RealSense 驱动和 MuJoCo 工作区通过 Git submodule 管理，统一放在 `external/src/`。这样主项目只记录外部仓库的提交指针，不复制外部源码，也不会提交 `build/`、`install/`、日志或模型权重。
+
+首次克隆推荐直接初始化全部子模块：
+
+```bash
+git clone --recurse-submodules git@github.com:lwxmmmmsl/PIPER_SPAD.git
+cd PIPER_SPAD
+```
+
+已有克隆执行：
+
+```bash
+git submodule sync --recursive
+git submodule update --init --recursive
+```
+
+当前子模块：
+
+| 路径 | 用途 |
+| --- | --- |
+| `external/src/piper_ros` | AgileX Piper ROS 2 驱动 |
+| `external/src/realsense-ros` | Intel RealSense ROS 2 驱动 |
+| `external/src/agilex_ws` | AgileX MuJoCo/ROS 工作区 |
+| `external/src/agilex_arm_mujoco` | AgileX MuJoCo 仿真源码 |
 
 ### ROS 2 Piper 工作区
 
 官方仓库：`git@github.com:agilexrobotics/piper_ros.git`
 
-建议路径：`external/piper_ros/`
+子模块路径：`external/src/piper_ros/`。
 
 ```bash
-git submodule add git@github.com:agilexrobotics/piper_ros.git external/piper_ros
 git submodule update --init --recursive
-cd external/piper_ros
+cd external
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
+source install/local_setup.bash
 ```
 
 使用其他路径时设置：
 
 ```bash
-export PIPER_SPAD_PIPER_ROS_WS=/absolute/path/to/piper_ros
+export PIPER_SPAD_PIPER_ROS_WS=/path/to/piper_ros
 ```
 
-如果仓库尚未注册子模块，可先执行上面的 `git submodule add`；已有克隆只需要执行 `git submodule update --init --recursive`。设置 `PIPER_SPAD_PIPER_ROS_WS` 后，脚本会优先使用该路径。
+默认环境脚本会优先使用 `PIPER_SPAD_PIPER_ROS_WS`，否则使用项目同级的 `../piper_ros`；当前子模块布局下请设置为 `$PWD/external/src/piper_ros`。
 
 本项目使用的 Piper 驱动包含一个本地小补丁：
 `src/piper/piper/piper_ctrl_single_node.py` 增加 ROS 参数
@@ -100,10 +123,10 @@ export PIPER_SPAD_PIPER_ROS_WS=/absolute/path/to/piper_ros
 ./tools/setup_piper_ros_gripper_enable.sh
 ```
 
-如果工作区不在默认的 `../piper_ros` 或 `external/piper_ros`，指定路径：
+如果使用当前子模块路径，执行：
 
 ```bash
-./tools/setup_piper_ros_gripper_enable.sh --piper-ros /path/to/piper_ros
+./tools/setup_piper_ros_gripper_enable.sh --piper-ros external/src/piper_ros
 ```
 
 只修改源码、不编译可使用 `--no-build`，但正式启动前仍必须重新编译。
@@ -127,11 +150,11 @@ export PIPER_SPAD_MUJOCO_WS=/absolute/path/to/agilex_ws
 export PIPER_SPAD_MUJOCO_EXEC=/absolute/path/to/agilex_mujoco
 ```
 
-推荐将包含 `agilex_ws` 和 MuJoCo simulator 源码的外部仓库放在 `external/agilex_arm/`。如果使用单独的 workspace 仓库，可以添加：
+当前子模块布局下设置：
 
 ```bash
-git submodule add https://github.com/yanyuze1/agilex_ws.git external/agilex_ws
-git submodule update --init --recursive
+export PIPER_SPAD_MUJOCO_WS="$PWD/external/src/agilex_ws"
+export PIPER_SPAD_MUJOCO_EXEC="$PWD/external/src/agilex_arm_mujoco/simulate/build/agilex_mujoco"
 ```
 
 MuJoCo 二进制不提交到 Git，必须在本机按外部仓库说明编译。主项目只保存启动脚本和配置，不复制外部 `build/`、`install/` 或 ROS 日志。
@@ -172,11 +195,14 @@ DISPLAY=:1 ./mujoco/run_measurement.sh --launch-sim --count 1 --output runs/meas
 
 ### 真机测量
 
-真机需要三个终端：Azure Kinect、官方 Piper 驱动、项目测量流程。先编译并 source ROS 子模块：
+真机需要三个终端：Azure Kinect 或 RealSense、官方 Piper 驱动、项目测量流程。先编译并 source 外部 ROS 工作区：
 
 ```bash
 source /opt/ros/humble/setup.bash
-source external/piper_ros/install/local_setup.bash
+cd external
+colcon build --symlink-install
+source install/local_setup.bash
+cd ..
 ```
 
 然后运行：
