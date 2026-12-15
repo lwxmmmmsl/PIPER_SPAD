@@ -1,9 +1,0 @@
-# Only override fields you want to change; other values come from measurement.json.
-# World/base_link XYZ position in metres.
-plant:
-  position_m: [0.15, 0.35, 0.0]
-  scale: 0.0015
-  rotation_rpy_deg: [0, 0, 0]  # roll(X), pitch(Y), yaw(Z), degrees
-# Optional: adjust the camera to look at the moved plant.
-# camera:
-#   look_at_m: [0.15, 0.35, 0.25]

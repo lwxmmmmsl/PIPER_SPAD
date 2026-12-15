@@ -1,0 +1,12 @@
+{
+  "schema": "piper_spad.instrument_mount.v1",
+  "installation_variant": "right",
+  "mount_side": "right_finger",
+  "parent_link": "link7",
+  "robot_urdf": "assets/robots/piper_spad/robot_right.urdf",
+  "mujoco_mount_config": "mujoco/config/spad_mount_right.json",
+  "rotation_about_gripper_z_deg": 180.0,
+  "mount_verified": false,
+  "geometry_source": "config/robot_installation.json and robot_urdf",
+  "note": "真机安装记录；实际安装变换由统一安装配置和 robot_right.urdf 提供。MuJoCo 自动贴合参数位于 mujoco_mount_config。"
+}

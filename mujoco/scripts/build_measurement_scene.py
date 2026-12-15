@@ -9,8 +9,11 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from measurement_config import config_args,DEFAULT,plant_rotation
 config_path,cfg=config_args()
-ROOT=Path(__file__).resolve().parents[2];out=ROOT/'mujoco/models/measurement';out.mkdir(parents=True,exist_ok=True)
-scene=E.parse(ROOT/'mujoco/models/spad/scene.xml').getroot();asset=scene.find('asset');plant=ROOT/'mujoco/models/plant'
+ROOT=Path(__file__).resolve().parents[2]
+variant=cfg['installation_variant']
+out=ROOT/'mujoco/models/measurement'/variant;out.mkdir(parents=True,exist_ok=True)
+base_model=ROOT/'mujoco/models/spad'/variant
+scene=E.parse(base_model/'scene.xml').getroot();asset=scene.find('asset');plant=ROOT/'mujoco/models/plant'
 if not (plant/'plant.obj').exists():raise RuntimeError('Run convert_plant.py in perception environment first')
 if json.loads((plant/'manifest.json').read_text())['scale']!=cfg['plant']['scale']:raise RuntimeError('Plant scale changed; run prepare_measurement.sh with the same --config')
 manifest=json.loads((plant/'manifest.json').read_text())
@@ -36,11 +39,16 @@ mapel=scene.find('visual/map')
 if mapel is None:mapel=E.SubElement(scene.find('visual'),'map')
 mapel.set('znear','0.01');mapel.set('zfar','10')
 E.indent(scene);E.ElementTree(scene).write(out/'scene.xml',encoding='utf-8',xml_declaration=True)
-for name in ['robot.urdf','robot.srdf']:(out/name).write_text((ROOT/'mujoco/models/spad'/name).read_text())
+for name in ['robot.urdf','robot.srdf']:(out/name).write_text((base_model/name).read_text())
 print(out)
 
 import hashlib
-inputs=[DEFAULT,config_path,ROOT/'mujoco/config/spad_mount.json',ROOT/'mujoco/models/plant/plant.obj',ROOT/'mujoco/models/plant/manifest.json',ROOT/'mujoco/models/spad/robot.urdf',ROOT/'mujoco/models/spad/scene.xml',ROOT/'mujoco/models/spad/robot.srdf']
+mount_config=Path(cfg['mujoco_mount_config']);mount_config=mount_config if mount_config.is_absolute() else ROOT/mount_config
+# 不把整个 robot_installation.json 纳入哈希：切换 active_variant 只应选择
+# 已生成的 left/right 目录，不应让另一套模型失效。选中的 URDF、挂载配置
+# 和场景文件本身已经分别参与哈希。
+robot_source=Path(cfg['robot_urdf']); robot_source=robot_source if robot_source.is_absolute() else ROOT/robot_source
+inputs=[DEFAULT,config_path,mount_config,robot_source,ROOT/'mujoco/models/plant/plant.obj',ROOT/'mujoco/models/plant/manifest.json',base_model/'robot.urdf',base_model/'scene.xml',base_model/'robot.srdf']
 inputs.extend(plant/part[key] for part in manifest['parts'] for key in ['mesh','texture'])
 inputs.extend(Path(p) for p in manifest['source_hashes'])
 if cfg['camera'].get('calibration_file'):inputs.append(Path(cfg['camera']['calibration_file']))

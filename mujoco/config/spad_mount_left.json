@@ -12,7 +12,7 @@
   ],
   "mount_verified": false,
   "jaw_mode": "fixed_preview",
-  "note": "User confirms right link8 installation and orientation match simulation. Transform reused; not an independent TCP calibration. Upper jaw remains fixed preview.",
+  "note": "默认左指 link8 安装；沿用原有自动贴合逻辑。",
   "scale": 0.9,
   "inertia_scaling": "constant_mass_length_squared",
   "initial_joint_positions": {
@@ -34,6 +34,5 @@
       0
     ],
     "reference": "initial arm zero pose, open gripper; center of native right finger pad"
-  },
-  "user_confirmed_same_installation_as_sim": true
+  }
 }

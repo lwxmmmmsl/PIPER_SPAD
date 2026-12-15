@@ -8,6 +8,21 @@ ROS 使用系统 ROS 2 Humble；YOLO、植物转换和图像处理使用独立 p
 - `prepare_measurement.sh`：根据配置生成植物、SPAD 和测量场景；不启动仿真。
 - `start_spad.sh`：启动 MuJoCo、robot_state_publisher 和 MoveIt，终端必须保持运行。
 - `run_measurement.sh`：执行视觉、目标姿态、MoveIt 规划、夹爪动作和结果保存。
+
+## MoveIt 参数分离
+
+仿真读取 `mujoco/config/moveit.json`；真机读取
+`config/real_robot/moveit.json`。真机测量配置不再复制 MoveIt 参数。两者相互独立：修改仿真文件中的
+`velocity_scale`、`acceleration_scale` 或 `operation_timeout_s` 不会改变真机运动参数。
+真机速度请谨慎修改，建议先低速空载验证。
+
+机器人和 SPAD 的固定安装关系现在来自 `config/robot_installation.json` 选中的
+`assets/robots/piper_spad/robot_*.urdf`。`prepare_measurement.sh` 一次生成
+`mujoco/models/spad/left`、`right` 以及对应的
+`mujoco/models/measurement/left`、`right`；切换 `active_variant` 后不需要重新生成，
+运行时会直接选择对应子目录。只有植物、相机或场景配置变化时才需要重新准备场景。
+`spad_mount_*.json` 仍提供缩放、碰撞和初始状态等仿真参数，但不再覆盖资产 URDF 中的
+`spad_body_fixed` 位姿。
 - `scripts/measurement_config.py`：唯一的配置读取和相机标定入口。
 - `scripts/run_measurement.py`：测量主流程；仿真与真机共用同一套目标和夹爪顺序。
 

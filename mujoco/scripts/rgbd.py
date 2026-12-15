@@ -10,6 +10,9 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[2]
 def capture(directory,joints,stamp_ns,spin,scene='measurement',camera_config=None):
  directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
+ if scene in ('measurement','spad'):
+  installation=json.loads((ROOT/'config/robot_installation.json').read_text())
+  scene=f"{scene}/{installation.get('active_variant','left')}"
  cfg=camera_config if camera_config is not None else json.loads((ROOT/'mujoco/models'/scene/'resolved_config.json').read_text())['camera'];w,h=cfg['width'],cfg['height']
  with (directory/'render.log').open('w') as log:
   proc=subprocess.Popen([str(ROOT/'mujoco/build/render_video'),str(ROOT/'mujoco/models'/scene/'scene.xml'),str(w),str(h),'capture',str(directory),'0','0','0','0'],stdin=subprocess.PIPE,stdout=log,stderr=log)

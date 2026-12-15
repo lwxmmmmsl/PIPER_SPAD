@@ -48,7 +48,10 @@
   <disable_collisions link1="link6" link2="link7" reason="Never" />
   <disable_collisions link1="link6" link2="link8" reason="Never" />
   <disable_collisions link1="link7" link2="link8" reason="Default" />
-  <disable_collisions link1="link8" link2="spad_body" reason="Adjacent" />
+  <disable_collisions link1="link7" link2="spad_upper_jaw" reason="Intentional SPAD pressing contact" />
+  <disable_collisions link1="link7" link2="spad_body" reason="Intentional SPAD pressing contact" />
+  <disable_collisions link1="link8" link2="spad_upper_jaw" reason="Intentional SPAD pressing contact" />
+  <disable_collisions link1="link8" link2="spad_body" reason="Intentional SPAD pressing contact" />
   <disable_collisions link1="spad_body" link2="spad_upper_jaw" reason="Adjacent" />
   <disable_collisions link1="spad_body" link2="spad_measurement_tip" reason="Adjacent" />
 </robot>

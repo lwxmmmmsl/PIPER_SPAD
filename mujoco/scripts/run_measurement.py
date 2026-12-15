@@ -5,7 +5,7 @@
 1. 等待 MuJoCo 关节反馈；
 2. RGB-D 拍照并调用 perception 环境分割叶片；
 3. 把叶片目标从相机坐标转换到机械臂基座标；
-4. 按 gripper_base 的坐标约定构造姿态：+Y 对齐叶片法向，+X 从边缘指向目标；
+4. 按安装模式构造 gripper_base 姿态：left 使用 +Y/+X，right 使用 -Y/-X；
 5. 普通模式交给 MoveIt 求解和规划，debug 模式直接发 Cartesian 目标；
 6. 闭合夹爪、保持 hold_s 秒、打开夹爪，再回读数位姿并保存结果。
 
@@ -69,11 +69,13 @@ class Run(RosMotionMixin):
   self.ignore_collisions=bool(getattr(args,'ignore_collisions',False))
   if self.ignore_collisions and not args.launch_sim:raise ValueError('--ignore-collisions requires --launch-sim (owned simulation session only)')
   self.cfg=apply_calibration(load_config(args.config),args.calib)
+  # 左右安装模型已预生成在独立目录；运行时只选择当前变体，不重建基础模型。
+  self.model_dir=ROOT/'mujoco/models/measurement'/self.cfg['installation_variant']
   if args.calib:
    subprocess.run(['/usr/bin/python3',str(ROOT/'mujoco/scripts/build_measurement_scene.py'),'--config',str(args.config),'--calib',str(args.calib)],check=True)
-  built=ROOT/'mujoco/models/measurement/resolved_config.json'
+  built=self.model_dir/'resolved_config.json'
   if not built.exists() or json.loads(built.read_text())!=self.cfg:raise RuntimeError('Selected configuration differs from generated scene; rerun prepare_measurement.sh --config with the same file')
-  manifest=ROOT/'mujoco/models/measurement/build_manifest.json'
+  manifest=self.model_dir/'build_manifest.json'
   if not manifest.exists():raise RuntimeError('Run mujoco/prepare_measurement.sh first')
   for name,digest in json.loads(manifest.read_text()).items():
    if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=digest:raise RuntimeError('Model/config changed; rerun prepare_measurement.sh: '+name)
@@ -95,16 +97,19 @@ class Run(RosMotionMixin):
    os.environ['PIPER_SPAD_ROS_DOMAIN_ID']=str(sim_domain)
    os.environ['ROS_LOCALHOST_ONLY']='1'
    self.report['ros_domain_id']=sim_domain
-   self.simlog=(self.path/'simulation.log').open('w');env=os.environ.copy();env['PIPER_SPAD_SCENE']='measurement'
+   self.simlog=(self.path/'simulation.log').open('w');env=os.environ.copy()
    if self.direct_position:env['PIPER_SPAD_DIRECT_POSITION']='1'
    else:env.pop('PIPER_SPAD_DIRECT_POSITION',None)
+   env['PIPER_SPAD_SCENE']=f"measurement/{self.cfg['installation_variant']}"
    self.sim=subprocess.Popen([str(ROOT/'mujoco/start_spad.sh')],stdout=self.simlog,stderr=subprocess.STDOUT,env=env)
   rclpy.init();self.node=rclpy.create_node('spad_vision_measurement',parameter_overrides=[rclpy.parameter.Parameter('use_sim_time',value=True)])
   self.node.create_subscription(JointState,'/joint_states',self.feedback,qos_profile_sensor_data)
-  self.joints=E.parse(ROOT/'mujoco/models/measurement/robot.urdf').getroot().findall('joint')
+  self.joints=E.parse(self.model_dir/'robot.urdf').getroot().findall('joint')
   control=json.loads((ROOT/'mujoco/config/control.json').read_text());control['operation_timeout_s']=self.cfg['operation_timeout_s'];control['finger_tolerance_m']=.002
   self.head=GripperTopicHead(self.node,control)
-  self.move_cfg=json.loads((ROOT/'config/real_robot/moveit.json').read_text());self.move_cfg.update(backend='mujoco',tool_frame='link6',execution_enabled=True,tool_calibrated=True,controller_verified=True,planning_scene_verified=True,operation_timeout_s=self.cfg['operation_timeout_s'],position_tolerance_m=self.cfg['position_tolerance_m'],orientation_tolerance_rad=self.cfg['orientation_tolerance_rad'])
+  # 仿真和真机使用两份 MoveIt 参数，避免调快仿真时误改真机速度。
+  # 仿真配置仍会在下面按当前测量配置覆盖超时和容差。
+  self.move_cfg=json.loads((ROOT/'mujoco/config/moveit.json').read_text());self.move_cfg.update(backend='mujoco',tool_frame='link6',execution_enabled=True,tool_calibrated=True,controller_verified=True,planning_scene_verified=True,operation_timeout_s=self.cfg['operation_timeout_s'],position_tolerance_m=self.cfg['position_tolerance_m'],orientation_tolerance_rad=self.cfg['orientation_tolerance_rad'])
   self.move_cfg['planning_position_tolerance_m']=self.cfg.get('planning_position_tolerance_m',.001)
   self.move_cfg['planning_orientation_tolerance_rad']=self.cfg.get('planning_orientation_tolerance_rad',.005)
   self.move_cfg['external_arrival_check']=True
@@ -158,8 +163,8 @@ class Run(RosMotionMixin):
    else:self.scene_objects.discard(name)
   ground=CollisionObject();ground.id='ground';ground.header.frame_id='base_link';ground.operation=CollisionObject.ADD;ground.primitives=[SolidPrimitive(type=SolidPrimitive.BOX,dimensions=[2.,2.,.02])];pose=RosPose();pose.position.z=-.011;pose.orientation.w=1.;ground.primitive_poses=[pose];req.scene.world.collision_objects.append(ground)
   # Supply complete robot collision matrix from SRDF, plus only target-patch contact pairs.
-  robot=E.parse(ROOT/'mujoco/models/measurement/robot.urdf');names=[x.get('name') for x in robot.findall('link')]+['plant_obstacle','plant_leaves','target_leaf_patch','ground'];allowed=set()
-  for pair in E.parse(ROOT/'mujoco/models/measurement/robot.srdf').findall('disable_collisions'):allowed.add(frozenset([pair.get('link1'),pair.get('link2')]))
+  robot=E.parse(self.model_dir/'robot.urdf');names=[x.get('name') for x in robot.findall('link')]+['plant_obstacle','plant_leaves','target_leaf_patch','ground'];allowed=set()
+  for pair in E.parse(self.model_dir/'robot.srdf').findall('disable_collisions'):allowed.add(frozenset([pair.get('link1'),pair.get('link2')]))
   if target is not None:
    for tool in ['spad_body','spad_upper_jaw']:allowed.add(frozenset([tool,'target_leaf_patch']))
   allow_leaf_contacts(allowed,[x.get('name') for x in robot.findall('link')],self.cfg.get('allow_leaf_contact',False))
@@ -168,7 +173,7 @@ class Run(RosMotionMixin):
   if not self.wait(self.scene.call_async(req),60).success:raise RuntimeError('Planning scene update failed')
  def observe(self,index):
   self.event('OBSERVE');frame=self.path/'vision'/f'observation-{index:03d}';self.last_observation_frame=frame
-  q=[self.states[f'joint{i}'] for i in range(1,9)];capture(frame,q,self.stamp,self.spin,camera_config=self.cfg['camera'])
+  q=[self.states[f'joint{i}'] for i in range(1,9)];capture(frame,q,self.stamp,self.spin,scene=f"measurement/{self.cfg['installation_variant']}",camera_config=self.cfg['camera'])
   with (frame/'inference.log').open('w') as log:
    env={k:os.environ[k] for k in ('HOME','USER','LANG') if k in os.environ};env['PATH']='/usr/bin:/bin'
    proc=subprocess.Popen([str(ROOT/'environments/run.sh'),'perception','--','python',str(ROOT/'tools/detect_rgbd_leaves.py'),'--frame',str(frame)],stdout=log,stderr=subprocess.STDOUT,env=env);end=time.monotonic()+90
@@ -184,8 +189,8 @@ class Run(RosMotionMixin):
   if frame is None:return
   try:
    tcp=np.eye(4);tcp[:3,:3]=tcp_rotation;tcp[:3,3]=np.asarray(point,float)
-   gripper=self.spad_to_gripper(tcp,self.states);origin=gripper[:3,3];axes=gripper[:3,:3]
-   scene=E.parse(ROOT/'mujoco/models/measurement/scene.xml');world=scene.getroot().find('worldbody')
+   gripper=self.target_gripper_pose(point,tcp_rotation,self.states);origin=gripper[:3,3];axes=gripper[:3,:3]
+   scene=E.parse(self.model_dir/'scene.xml');world=scene.getroot().find('worldbody')
    body=E.SubElement(world,'body',name='debug_target_gripper_axes')
    colors=['1 0 0 1','0 1 0 1','0 0 1 1'];length=.06
    for i,(axis,color) in enumerate(zip(axes.T,colors)):
@@ -211,7 +216,7 @@ class Run(RosMotionMixin):
    angle,rotation=0.0,tcp_orientation_from_axis(self.cfg['fixed_tcp_axis_base'],self.cfg.get('fixed_tcp_axis_local','x'))
   else:
    angle,gripper_rotation=next(normal_preserving_rotations(normal,angles,rear_direction,edge_point,point))
-   rotation=self.gripper_to_spad_rotation(gripper_rotation)
+   rotation=self.gripper_to_spad_rotation(self.leaf_gripper_rotation(gripper_rotation))
   self.event('DIRECT_POSITION_ORIENTATION',angle_deg=angle,normal_base=list(map(float,normal)),collision_checked=False)
   return rotation
  def move_tip(self,position,rotation,stage):
@@ -224,7 +229,10 @@ class Run(RosMotionMixin):
   tcp=np.asarray(current['link6']).copy()
   tcp[:3,3]=current['link6'][:3,3]+np.asarray(self.cfg.get('controller_tcp_offset_m',[0.,0.,0.1358]))
   tcp_to_spad=np.linalg.inv(tcp)@current['spad_measurement_tip']
-  goal=self.pose(desired@np.linalg.inv(tcp_to_spad))
+  if self.cfg.get('installation_variant')=='right':
+   goal=self.pose(self.target_gripper_pose(position,rotation,current))
+  else:
+   goal=self.pose(desired@np.linalg.inv(tcp_to_spad))
   self.event(stage,control='direct_cartesian_position',target_position=list(map(float,position)),target_quaternion_wxyz=list(goal.quaternion),collision_checked=False)
   self.run_operation(self.motion,self.motion.start(goal),success_state='reached')
   self.event(stage+'_REACHED',control='direct_cartesian_position',collision_checked=False)
@@ -245,10 +253,20 @@ class Run(RosMotionMixin):
     for client in [self.scene,self.valid,self.ik]:
      if not client.wait_for_service(timeout_sec=15):raise RuntimeError('MoveIt service unavailable')
     if not self.motion.client.wait_for_server(timeout_sec=15):raise RuntimeError('MoveIt action unavailable')
-   sleep=self.fk()['spad_measurement_tip'].copy();readout=sleep.copy()
-   env=os.environ.copy();env['PIPER_SPAD_SCENE']='measurement';self.vlog=(self.path/'video.log').open('w')
+   named=self.cfg.get('named_joint_targets')
+   if named:
+    # 真机和仿真使用同一份安装模式专属 readout 关节姿态。
+    sleep=self.fk(named['sleep'])['spad_measurement_tip'].copy()
+    readout=self.fk(named['readout'])['spad_measurement_tip'].copy()
+   else:
+    sleep=self.fk()['spad_measurement_tip'].copy();readout=sleep.copy()
+   env=os.environ.copy();env['PIPER_SPAD_SCENE']=f"measurement/{self.cfg['installation_variant']}";self.vlog=(self.path/'video.log').open('w')
    self.recorder=subprocess.Popen([str(ROOT/'mujoco/record.sh'),'--duration','600','--fps','10','--width','640','--height','480','--stop-file',str(self.path/'video.stop'),'--output',str(self.path/'measurement.mp4')],env=env,stdout=self.vlog,stderr=subprocess.STDOUT)
-   self.event('PLANNING_MODE',**{k:self.report[k] for k in ['planning_mode','collision_checking_enabled','allow_leaf_contact','ignore_plant_collisions']})
+   planning_info={k:self.report[k] for k in ['planning_mode','collision_checking_enabled','allow_leaf_contact','ignore_plant_collisions']}
+   planning_info.update(velocity_scale=self.move_cfg.get('velocity_scale'),
+                        acceleration_scale=self.move_cfg.get('acceleration_scale'),
+                        ompl_path_tolerance_rad=self.move_cfg.get('ompl_path_tolerance_rad'))
+   self.event('PLANNING_MODE',**planning_info)
    self.environment();used=[];failures=[]
    if self.args.vision_only:
     result=self.observe(1);self.report.update(state='VISION_CAPTURED',detected_count=result['detected_count'],usable_target_count=len(result['candidates']));raise VisionDone()
@@ -265,30 +283,30 @@ class Run(RosMotionMixin):
    self.event('FAILED',error=str(exc),successful_count=len(self.rows),requested_count=self.args.count)
   finally:
    self.report['debug_completed_count']=len(self.rows);self.report['valid_measurement_count']=len(self.rows);self.report['requested_count']=self.args.count;self.report['events']=self.events
-   self.report['limitations']=['fixed simulated readout; no OCR measurement','SPAD upper jaw fixed; gripper closure is only a debug action','tool local +Z aligned to leaf projected normal using simulation geometry convention; not a physical calibration',('Direct Cartesian position debug: MoveIt IK, planning-scene collision and path collision checks were skipped' if self.direct_position else ('MoveIt collision checks disabled for simulation debug' if self.ignore_collisions else ('all robot/plant collision pairs allowed; self/ground checks retained' if self.cfg.get('ignore_plant_collisions',False) else 'plant collision policy applied through MoveIt mesh; native plant has no contact physics'))),'readout and sleep use captured initial tool pose in debug mode']
-   if self.cfg.get('allow_leaf_contact',False):self.report['limitations'].append('Simulation permits robot/SPAD contact with configured leaf mesh nodes; no leaf deformation/contact-force model')
-   if self.ignore_collisions:
-    self.report['limitations'].append('SIM DEBUG: MoveIt self/environment collision checks disabled; joint limits and arrival feedback remain enabled; native MuJoCo contacts unchanged')
-    # Restore the checked scene before terminating our owned simulator.
-    self.ignore_collisions=False
-    try:self.environment();self.report['collision_matrix_restored']=True
-    except Exception as exc:self.report['collision_matrix_restored']=False;self.report['collision_restore_error']=str(exc)
-   if self.recorder:
-    (self.path/'video.stop').touch();end=time.monotonic()+45
-    while self.recorder.poll() is None and time.monotonic()<end:self.spin()
-    if self.recorder.poll() is None:self.recorder.terminate();self.recorder.wait(timeout=5)
-    self.vlog.close();self.report['video_returncode']=self.recorder.returncode
-    if self.recorder.returncode!=0:
-     self.report['video_error']='Recording failed; see video.log'
-     if self.report['state'] in ('COMPLETED','VISION_CAPTURED'):self.report['state']='FAILED_RECORDING'
-   (self.path/'summary.json').write_text(json.dumps(self.report,indent=2)+'\n')
-   if self.sim:
-    self.sim.send_signal(signal.SIGINT)
-    try:self.sim.wait(timeout=20)
-    except subprocess.TimeoutExpired:self.sim.terminate()
-    self.simlog.close()
-   if rclpy.ok():
-    self.node.destroy_node();rclpy.shutdown()
+  self.report['limitations']=['fixed simulated readout; no OCR measurement','SPAD upper jaw fixed; gripper closure is only a debug action','tool local +Z aligned to leaf projected normal using simulation geometry convention; not a physical calibration',('Direct Cartesian position debug: MoveIt IK, planning-scene collision and path collision checks were skipped' if self.direct_position else ('MoveIt collision checks disabled for simulation debug' if self.ignore_collisions else ('all robot/plant collision pairs allowed; self/ground checks retained' if self.cfg.get('ignore_plant_collisions',False) else 'plant collision policy applied through MoveIt mesh; native plant has no contact physics')))]
+  if self.cfg.get('allow_leaf_contact',False):self.report['limitations'].append('Simulation permits robot/SPAD contact with configured leaf mesh nodes; no leaf deformation/contact-force model')
+  if self.ignore_collisions:
+   self.report['limitations'].append('SIM DEBUG: MoveIt self/environment collision checks disabled; joint limits and arrival feedback remain enabled; native MuJoCo contacts unchanged')
+   # Restore the checked scene before terminating our owned simulator.
+   self.ignore_collisions=False
+   try:self.environment();self.report['collision_matrix_restored']=True
+   except Exception as exc:self.report['collision_matrix_restored']=False;self.report['collision_restore_error']=str(exc)
+  if self.recorder:
+   (self.path/'video.stop').touch();end=time.monotonic()+45
+   while self.recorder.poll() is None and time.monotonic()<end:self.spin()
+   if self.recorder.poll() is None:self.recorder.terminate();self.recorder.wait(timeout=5)
+   self.vlog.close();self.report['video_returncode']=self.recorder.returncode
+   if self.recorder.returncode!=0:
+    self.report['video_error']='Recording failed; see video.log'
+    if self.report['state'] in ('COMPLETED','VISION_CAPTURED'):self.report['state']='FAILED_RECORDING'
+  (self.path/'summary.json').write_text(json.dumps(self.report,indent=2)+'\n')
+  if self.sim:
+   self.sim.send_signal(signal.SIGINT)
+   try:self.sim.wait(timeout=20)
+   except subprocess.TimeoutExpired:self.sim.terminate()
+   self.simlog.close()
+  if rclpy.ok():
+   self.node.destroy_node();rclpy.shutdown()
   print(json.dumps(self.report,indent=2));return 0 if self.report['state'] in ('COMPLETED','VISION_CAPTURED') else 1
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--ignore-collisions',action='store_true',help='Simulation only: allow self/environment collisions in MoveIt IK + OMPL; requires --launch-sim');p.add_argument('--debug-direct-position',action='store_true',help='Simulation only: publish Cartesian targets directly; skip MoveIt IK and all collision checks');p.add_argument('--config',type=Path,default=DEFAULT);p.add_argument('--calib','--calib-file',dest='calib',type=Path,help='Eye-to-hand calibration result.json; positions the simulated RGB-D camera');p.add_argument('--vision-only',action='store_true');p.add_argument('--count',type=int,default=1);p.add_argument('--output',type=Path,required=True);p.add_argument('--launch-sim',action='store_true');a=p.parse_args()

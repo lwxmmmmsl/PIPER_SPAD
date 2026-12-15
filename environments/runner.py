@@ -57,15 +57,25 @@ def main():
         else:
             conda_bin=os.environ.get('CONDA_EXE') or shutil.which('conda')
             if not conda_bin:
-                parser.error('找不到 conda；请设置 PIPER_SPAD_CONDA_SH 或 PIPER_SPAD_CONDA_BIN')
-            try:
-                base=subprocess.check_output([conda_bin,'info','--base'],text=True,stderr=subprocess.DEVNULL).strip()
-            except (OSError,subprocess.CalledProcessError):
-                parser.error('无法通过 conda info 获取 Conda 根目录；请设置 PIPER_SPAD_CONDA_SH')
-            conda_sh=Path(base)/'etc/profile.d/conda.sh'
-        if not conda_sh.is_file(): parser.error(f'Missing Conda activation: {conda_sh}')
-        env['PIPER_SPAD_CONDA_SH']=str(conda_sh)
-        setup='source "$PIPER_SPAD_CONDA_SH"\nconda activate "$PIPER_SPAD_ENV_PREFIX"\n'
+                # 子进程环境被刻意清理过，可能看不到用户 shell 中的 conda。
+                # 如果目标环境已经存在，直接把它的 bin 放到 PATH 即可运行，
+                # 不需要再次激活 Conda；这也支持无 Conda 命令的部署机。
+                if (prefix/'bin/python').is_file():
+                    env['PATH']=str(prefix/'bin')+':'+env['PATH']
+                    setup=''
+                    conda_sh=None
+                else:
+                    parser.error('找不到 conda；请设置 PIPER_SPAD_CONDA_SH 或 PIPER_SPAD_CONDA_BIN')
+            else:
+                try:
+                    base=subprocess.check_output([conda_bin,'info','--base'],text=True,stderr=subprocess.DEVNULL).strip()
+                except (OSError,subprocess.CalledProcessError):
+                    parser.error('无法通过 conda info 获取 Conda 根目录；请设置 PIPER_SPAD_CONDA_SH')
+                conda_sh=Path(base)/'etc/profile.d/conda.sh'
+        if conda_sh is not None:
+            if not conda_sh.is_file(): parser.error(f'Missing Conda activation: {conda_sh}')
+            env['PIPER_SPAD_CONDA_SH']=str(conda_sh)
+            setup='source "$PIPER_SPAD_CONDA_SH"\nconda activate "$PIPER_SPAD_ENV_PREFIX"\n'
     if args.profile=='ros':
         setup=''
         env.pop('PYTHONNOUSERSITE', None)  # Match normal system Python, including user-installed SDK.
@@ -86,7 +96,7 @@ def main():
             driver=Path(configured_driver).expanduser().resolve()
         else:
             candidates=(ROOT/'external/src/piper_ros',ROOT.parent/'piper_ros')
-            driver=next((path for path in candidates if path.is_dir()),candidates[0]).resolve()
+            driver=next((path for path in candidates if (path/'install/local_setup.bash').is_file()),candidates[0]).resolve()
         driver_setup=driver/'install/local_setup.bash'
         if not driver_setup.is_file(): parser.error(f'Missing compiled piper_ros overlay: {driver_setup}')
         env['PIPER_SPAD_DRIVER_OVERLAY']=str(driver_setup)

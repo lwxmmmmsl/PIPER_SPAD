@@ -40,7 +40,11 @@ def main():
   while latest is None and time.monotonic()<deadline:rclpy.spin_once(node,timeout_sec=.05)
   if latest is None:raise RuntimeError('No live MuJoCo joint feedback; start start_spad.sh in same ROS domain first')
   log=out.with_suffix('.render.log').open('wb')
-  renderer=subprocess.Popen([str(binary),str(ROOT/'mujoco/models'/os.environ.get('PIPER_SPAD_SCENE','spad')/'scene.xml'),str(args.width),str(args.height),str(args.azimuth),str(args.elevation),str(args.distance),*map(str,args.lookat)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)
+  scene_name=os.environ.get('PIPER_SPAD_SCENE','spad')
+  if scene_name in ('measurement','spad'):
+   installation=json.loads((ROOT/'config/robot_installation.json').read_text())
+   scene_name=f"{scene_name}/{installation.get('active_variant','left')}"
+  renderer=subprocess.Popen([str(binary),str(ROOT/'mujoco/models'/scene_name/'scene.xml'),str(args.width),str(args.height),str(args.azimuth),str(args.elevation),str(args.distance),*map(str,args.lookat)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log)
   encoder=subprocess.Popen(['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-n','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{args.width}x{args.height}','-framerate',str(args.fps),'-i','pipe:0','-an','-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-movflags','+faststart',str(out)],stdin=renderer.stdout,stderr=log)
   renderer.stdout.close();start=time.monotonic()
   for frame in range(round(args.duration*args.fps)):

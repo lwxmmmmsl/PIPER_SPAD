@@ -7,26 +7,8 @@
       "sha256": "de75082a7e83c12696ea5ed48c2104da43f1e3dedb961d22831329dd0030360a",
       "bytes": 2378240
     },
-    "instrument_urdf": {
-      "path": "assets/spad_real/yl01_thin.urdf",
-      "sha256": "42d8b860cca25452ff608f8c6c3766fa6d8483ab8bcf30df465dc438a429a5c9",
-      "bytes": 2135
-    },
-    "instrument_body": {
-      "path": "assets/spad_real/meshes/spad/body.stl",
-      "sha256": "5fce094eefc08c0cecffb0d27df33ac1af066fecf41608ab19bd4cc7ac33ef76",
-      "bytes": 70284
-    },
-    "instrument_upper_jaw": {
-      "path": "assets/spad_real/meshes/spad/upper_jaw.stl",
-      "sha256": "ecbeddd61a5d335722f305e36f6fa824ee6b35940c6d6865dd8d690eee4951dd",
-      "bytes": 14284
-    },
-    "widowx_mount_reference_only": {
-      "path": "assets/spad_real/mount.json",
-      "sha256": "e4e41348739934b24ab513d6958b24bafe34cd4dfe933a8d4ae79d7578414497",
-      "bytes": 533
-    },
+    "piper_left_robot_urdf": {"path": "assets/robots/piper_spad/robot_left.urdf"},
+    "piper_right_robot_urdf": {"path": "assets/robots/piper_spad/robot_right.urdf"},
     "potted_plant_02": {
       "path": "assets/plants/potted_plant_02_4k.gltf/potted_plant_02_4k.gltf",
       "sha256": "f42b377672b3e32e3ab71d15225b5af6135184ba5e7c7762c6b71fbf3fea70ce",
@@ -44,5 +26,5 @@
       "license_status": "User supplied download; license file not present in local package"
     }
   },
-  "mount_status": "PIPER mounting transform unverified; WidowX transform MUST NOT be reused as calibration"
+  "mount_status": "PIPER left/right installation and SPAD geometry are defined by the selected complete robot URDF"
 }

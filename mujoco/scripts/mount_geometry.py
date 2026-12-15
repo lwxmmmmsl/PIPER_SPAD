@@ -61,7 +61,14 @@ def solve_mount(scene,mount):
    if abs(x-a[0])<1e-10:hits.extend([a,b])
   elif min(a[0],b[0])-1e-10<=x<=max(a[0],b[0])+1e-10:hits.append(a+(b-a)*(x-a[0])/(b[0]-a[0]))
  if not hits:raise ValueError('No +Y surface at section center')
- point=max(hits,key=lambda p:p[1]);T=poses['spad_body'];local=T[:3,:3].T@(point-T[:3,3])
+ mode=mount.get('attachment',{}).get('mode','world_positive_y_surface')
+ if mode=='world_positive_y_surface':
+  point=max(hits,key=lambda p:p[1])
+ elif mode=='world_negative_y_surface':
+  point=min(hits,key=lambda p:p[1])
+ else:
+  raise ValueError('Unsupported attachment mode: '+str(mode))
+ T=poses['spad_body'];local=T[:3,:3].T@(point-T[:3,3])
  parent=poses[mount['parent_link']];center=np.array(mount['attachment']['finger_center_local_m'])
  new_position=center-transform(spad)[:3,:3]@local
  target=parent[:3,:3]@center+parent[:3,3];delta=target-point
@@ -69,5 +76,5 @@ def solve_mount(scene,mount):
   'spad_attachment_local_m':local.tolist(),'finger_center_local_m':center.tolist(),
   'attachment_world_m':target.tolist(),'world_lowest_z_after_m':float(lower[2]+delta[2]),
   'height_above_lowest_m':float(target[2]-(lower[2]+delta[2])),
-  'selection':'max world Y surface at mesh horizontal section X midpoint',
+  'selection':('max world Y surface at mesh horizontal section X midpoint' if mode=='world_positive_y_surface' else 'min world Y surface at mesh horizontal section X midpoint'),
   'position_m':new_position.tolist(),'alignment_error_m':float(np.linalg.norm(new_position+transform(spad)[:3,:3]@local-center))}

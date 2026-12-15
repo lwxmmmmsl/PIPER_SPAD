@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680">
+  <rect width="1100" height="680" fill="#20252b"/>
+  <text x="50" y="58" fill="#ffffff" font-size="30" font-family="sans-serif" font-weight="bold">PIPER SPAD · 右指 link8 安装变体</text>
+  <text x="50" y="94" fill="#b9c4cf" font-size="19" font-family="sans-serif">SPAD 刚性连接到 link8；相对基础安装绕 gripper_base +Z 轴旋转 180°</text>
+
+  <!-- gripper base -->
+  <rect x="430" y="260" width="230" height="120" rx="28" fill="#8c97a3" stroke="#e5edf5" stroke-width="4"/>
+  <text x="485" y="325" fill="#17202a" font-size="22" font-family="sans-serif" font-weight="bold">gripper_base</text>
+  <circle cx="545" cy="320" r="8" fill="#ffffff"/>
+
+  <!-- left and right fingers -->
+  <rect x="355" y="205" width="66" height="230" rx="14" fill="#aab5c0" stroke="#e5edf5" stroke-width="3"/>
+  <text x="320" y="470" fill="#ffffff" font-size="20" font-family="sans-serif">link7 左指</text>
+  <rect x="670" y="205" width="66" height="230" rx="14" fill="#4fa3d1" stroke="#e5edf5" stroke-width="4"/>
+  <text x="654" y="470" fill="#65d5ff" font-size="20" font-family="sans-serif" font-weight="bold">link8 右指</text>
+
+  <!-- SPAD body, flipped in plane -->
+  <g transform="translate(700 210) rotate(180)">
+    <rect x="0" y="0" width="265" height="150" rx="16" fill="#f0f1ed" stroke="#ffffff" stroke-width="4"/>
+    <rect x="32" y="38" width="150" height="58" rx="5" fill="#606c75" stroke="#1a2025" stroke-width="3"/>
+    <text x="48" y="75" fill="#d7f5ff" font-size="24" font-family="sans-serif">SPAD</text>
+    <rect x="205" y="32" width="28" height="86" rx="7" fill="#315aa4"/>
+    <circle cx="265" cy="75" r="8" fill="#ff5a5a"/>
+  </g>
+  <line x1="736" y1="320" x2="700" y2="320" stroke="#ff6868" stroke-width="5"/>
+  <text x="748" y="314" fill="#ff9b9b" font-size="18" font-family="sans-serif">SPAD 固定安装</text>
+
+  <!-- coordinate axes -->
+  <circle cx="545" cy="320" r="6" fill="#ffffff"/>
+  <line x1="545" y1="320" x2="650" y2="320" stroke="#ef5350" stroke-width="5"/>
+  <polygon points="650,320 630,310 630,330" fill="#ef5350"/>
+  <text x="658" y="327" fill="#ef7777" font-size="20" font-family="sans-serif">+X</text>
+  <line x1="545" y1="320" x2="545" y2="190" stroke="#66bb6a" stroke-width="5"/>
+  <polygon points="545,190 535,210 555,210" fill="#66bb6a"/>
+  <text x="555" y="185" fill="#86df8a" font-size="20" font-family="sans-serif">+Y</text>
+  <line x1="545" y1="320" x2="470" y2="395" stroke="#42a5f5" stroke-width="5"/>
+  <polygon points="470,395 476,372 490,386" fill="#42a5f5"/>
+  <text x="430" y="425" fill="#7fc7ff" font-size="20" font-family="sans-serif">+Z</text>
+
+  <!-- rotation annotation -->
+  <path d="M 790 175 A 105 105 0 0 1 930 245" fill="none" stroke="#ffca58" stroke-width="5"/>
+  <polygon points="930,245 910,230 914,258" fill="#ffca58"/>
+  <text x="785" y="145" fill="#ffda7a" font-size="20" font-family="sans-serif">Rz(gripper)=180°</text>
+
+  <!-- notes -->
+  <rect x="50" y="535" width="1000" height="92" rx="12" fill="#2c333b" stroke="#596572" stroke-width="2"/>
+  <text x="75" y="572" fill="#ffffff" font-size="19" font-family="sans-serif">URDF: robot_right.urdf</text>
+  <text x="75" y="605" fill="#c9d4df" font-size="18" font-family="sans-serif">spad_body_fixed: parent=link8 · additional Rz=180° · TCP 仍为 spad_measurement_tip</text>
+</svg>

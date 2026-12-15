@@ -4,11 +4,14 @@ from pathlib import Path
 from unittest.mock import Mock,patch
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'mujoco/scripts'))
+def model_dir():
+ data=json.loads((ROOT/'config/robot_installation.json').read_text())
+ return ROOT/'mujoco/models/measurement'/data.get('active_variant','left')
 from run_measurement import Run,collision_entries,leaf_face_mask,allow_leaf_contacts,allow_plant_contacts
 from tool_geometry import orientation_from_normal,normal_preserving_rotations,wrist_rotated_tool_orientation
 class Tests(unittest.TestCase):
  def setUp(self):
-  self.r=object.__new__(Run);self.r.joints=E.parse(ROOT/'mujoco/models/measurement/robot.urdf').getroot().findall('joint');self.r.states={f'joint{i}':0. for i in range(1,9)};self.r.states.update(joint7=.035,joint8=-.035)
+  self.r=object.__new__(Run);self.r.joints=E.parse(model_dir()/'robot.urdf').getroot().findall('joint');self.r.states={f'joint{i}':0. for i in range(1,9)};self.r.states.update(joint7=.035,joint8=-.035)
  def test_checked_matrix_blocks_world_and_nonadjacent_links(self):
   names=['link1','link2','spad_body','plant_obstacle','ground']
   entries=collision_entries(names,{frozenset(['link1','link2'])})
@@ -128,7 +131,7 @@ class Tests(unittest.TestCase):
   np.testing.assert_array_equal(correction['translation_step_m'],[0,0,0])
   self.assertAlmostEqual(np.linalg.norm(correction['rotation_step_rad']),np.deg2rad(1.))
  def test_spad_pressing_contacts_preserve_ground_and_other_links(self):
-  pairs={frozenset([p.get('link1'),p.get('link2')]) for p in E.parse(ROOT/'mujoco/models/measurement/robot.srdf').findall('disable_collisions')}
+  pairs={frozenset([p.get('link1'),p.get('link2')]) for p in E.parse(model_dir()/'robot.srdf').findall('disable_collisions')}
   names=['link7','spad_upper_jaw','spad_body','ground','link3']
   rows=collision_entries(names,pairs)
   self.assertTrue(rows[0].enabled[1]);self.assertTrue(rows[1].enabled[0])
@@ -152,8 +155,8 @@ class Tests(unittest.TestCase):
   with self.assertRaisesRegex(RuntimeError,'collision'):r.timed_gripper_press()
   r.head.start.assert_not_called()
  def test_gripper_has_one_active_position_control_path(self):
-  scene=E.parse(ROOT/'mujoco/models/measurement/scene.xml')
-  robot=E.parse(ROOT/'mujoco/models/measurement/robot.urdf')
+  scene=E.parse(model_dir()/'scene.xml')
+  robot=E.parse(model_dir()/'robot.urdf')
   for name in ['joint7','joint8']:
    a=scene.find(f"actuator/position[@joint='{name}']")
    self.assertEqual(float(a.get('kp')),0.);self.assertEqual(float(a.get('kv')),0.)

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 for folder in ('common/src','ros2/src'):sys.path.insert(0,str(ROOT/folder))
 from piper_spad_ros.real_backend import RealRun,validate_deployment
+from piper_spad_core.installation import apply_installation
 
 
 def stop_control(process):
@@ -28,6 +29,13 @@ def main():
     a=p.parse_args()
     if not 1<=a.count<=100:p.error('count must be 1..100')
     cfg=json.loads(a.config.read_text())
+    apply_installation(cfg, ROOT)
+    # MoveIt 参数单独维护；在部署校验前注入通用到位阈值，避免
+    # measurement.json 再复制一份真机规划配置。
+    moveit=json.loads((ROOT/'config/real_robot/moveit.json').read_text())
+    for key in ('operation_timeout_s','position_tolerance_m','orientation_tolerance_rad',
+                'planning_position_tolerance_m','planning_orientation_tolerance_rad'):
+        cfg[key]=moveit[key]
     try:
         validate_deployment(cfg)
         if a.check:

@@ -1,4 +1,5 @@
 {
+  "installation_config": "config/robot_installation.json",
   "plant": {
     "position_m": [
       0.55,
@@ -37,8 +38,6 @@
   "target_exclusion_radius_m": 0.015,
   "tool_orientation": "leaf_normal_radial_orthogonal",
   "controller_tcp_offset_m": [0.0, 0.0, 0.1358],
-  "tcp_offset_gripper_base_m": [0.015, 0.0, 0.11],
-  "tool_normal_axis": "model local +Z; simulated geometry assumption, not physical calibration",
   "normal_rotation_angles_deg": [
     0
   ],

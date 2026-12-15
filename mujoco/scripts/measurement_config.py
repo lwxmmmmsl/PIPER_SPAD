@@ -6,9 +6,13 @@ MuJoCo 相机姿态。其他脚本不再各自解释配置字段。
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[1] / "config/measurement.json"
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'common/src'))
+from piper_spad_core.installation import apply_installation
 
 
 def _read(path):
@@ -47,6 +51,7 @@ def load_config(path=DEFAULT):
     """读取主配置，并做最基本的范围检查。"""
     path = Path(path).expanduser().resolve()
     cfg = _merge(_read(DEFAULT), _read(path))
+    apply_installation(cfg, ROOT)
     cfg["plant"].setdefault("rotation_rpy_deg", [0.0, 0.0, 0.0])
     _vec3(cfg["plant"]["position_m"], "plant.position_m")
     _vec3(cfg["plant"]["rotation_rpy_deg"], "plant.rotation_rpy_deg")

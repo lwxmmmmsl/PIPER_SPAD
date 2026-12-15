@@ -57,7 +57,7 @@ DISPLAY=:1 ./mujoco/run_measurement.sh --launch-sim --calib calibration/azure-ey
 
 原生渲染导出光轴Z深度、由fovy计算的K和相机到base变换。图像与深度使用同一关节快照；perception子进程输出掩码和三维候选。当前Potted Plant 02按节点保留花盆、土壤、叶片基础颜色纹理；未导入法线/粗糙度贴图，RGB贴图无alpha可能有黑边。MoveIt使用对应网格；原生植物没有柔性接触动力学。
 
-SPAD在右指link8，link7与spad_body/spad_upper_jaw在MoveIt和原生预览模型均允许接触/穿透。上颚是固定预览模型，不是可动测量头。夹爪由ROS position_pid通过qfrc_applied驱动，原生两指位置执行器kp/kv必须为0，防止双重控制。不要根据直接写ctrl的测试调整ROS夹爪增益。
+SPAD在右指link7，link7与spad_body/spad_upper_jaw在MoveIt和原生预览模型均允许接触/穿透。上颚是固定预览模型，不是可动测量头。夹爪由ROS position_pid通过qfrc_applied驱动，原生两指位置执行器kp/kv必须为0，防止双重控制。不要根据直接写ctrl的测试调整ROS夹爪增益。
 
 ## 输出与验证
 

@@ -225,8 +225,14 @@ class RealRun(RosMotionMixin):
         # Normalize the robot through the official low-level joint topic before
         # any MoveIt planning-scene or collision checks.
         self.startup_joint_pub=self.node.create_publisher(JointState,cfg.get('joint_command_topic','/joint_ctrl_single'),10)
-        self.move_cfg=dict(cfg['moveit']);self.move_cfg.update(backend='real_moveit',tool_frame='link6',execution_enabled=True,tool_calibrated=True,controller_verified=True,planning_scene_verified=True,position_tolerance_m=cfg['position_tolerance_m'],orientation_tolerance_rad=cfg['orientation_tolerance_rad'],operation_timeout_s=cfg['operation_timeout_s'])
-        self.move_cfg.update(planning_position_tolerance_m=cfg['planning_position_tolerance_m'],planning_orientation_tolerance_rad=cfg['planning_orientation_tolerance_rad'])
+        # 真机 MoveIt 始终从独立配置读取；测量配置不再携带重复的 moveit 节点。
+        moveit_file=ROOT/'config/real_robot/moveit.json'
+        self.move_cfg=json.loads(moveit_file.read_text())
+        # 这些阈值由真机 MoveIt 配置统一提供，兼容直接构造 RealRun 的调用方。
+        for key in ('operation_timeout_s','position_tolerance_m','orientation_tolerance_rad',
+                    'planning_position_tolerance_m','planning_orientation_tolerance_rad'):
+            cfg.setdefault(key,self.move_cfg[key])
+        self.move_cfg.update(backend='real_moveit',tool_frame='link6',execution_enabled=True,tool_calibrated=True,controller_verified=True,planning_scene_verified=True)
         self.move_cfg['external_arrival_check']=True
         self.motion=DirectRealArm(self.node,dict(cfg,**{'position_tolerance_m':cfg['position_tolerance_m'],'orientation_tolerance_rad':cfg['orientation_tolerance_rad'],'settle_samples':10}),owner=self) if self.direct_position else MoveItMotion(self.node,self.move_cfg,feedback=self.flange_feedback)
         self.head=DirectRealGripper(self.node,cfg['gripper'],self) if self.direct_position else RealGripper(self.node,cfg['gripper'])
@@ -358,7 +364,7 @@ class RealRun(RosMotionMixin):
                 angle,rotation=0.0,tcp_orientation_from_axis(self.cfg['fixed_tcp_axis_base'],self.cfg.get('fixed_tcp_axis_local','x'))
             else:
                 angle,gripper_rotation=next(normal_preserving_rotations(normal,self.cfg.get('normal_rotation_angles_deg',[0]),rear_direction,edge_point,point))
-                rotation=self.gripper_to_spad_rotation(gripper_rotation)
+                rotation=self.gripper_to_spad_rotation(self.leaf_gripper_rotation(gripper_rotation))
             self.event('DIRECT_POSITION_ORIENTATION',angle_deg=angle,normal_base=list(map(float,normal)),collision_checked=False)
             return rotation
         return super().select_orientation(point,retreat,normal,rear_direction,edge_point,target_label)
@@ -366,7 +372,7 @@ class RealRun(RosMotionMixin):
         if self.direct_position:
             desired=np.eye(4);desired[:3,:3]=rotation;desired[:3,3]=np.asarray(position,float)
             current=self.fk(self.states)
-            gripper_target=self.spad_to_gripper(desired,self.states)
+            gripper_target=self.target_gripper_pose(position,rotation,self.states)
             link6_target=self.gripper_to_link6(gripper_target,self.states)
             goal=self.pose(link6_target)
             self.event(stage,control='official_pos_cmd',target_position=list(map(float,position)),

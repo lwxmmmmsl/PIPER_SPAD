@@ -1,0 +1,27 @@
+{
+  "active_variant": "right",
+  "variants": {
+    "left": {
+      "robot_urdf": "real_robot/models/spad/robot_left.urdf",
+      "mujoco_mount_config": "mujoco/config/spad_mount_left.json",
+      "instrument_mount": "config/real_robot/instrument_mount_left.json",
+      "tcp_offset_gripper_base_m": [0.015, 0.02, 0.11],
+      "mount_translation_m": [0.0, 0.0, 0.0],
+      "gripper_base_transform_rpy_deg": [0.0, 0.0, 0.0],
+      "parent_link": "link8",
+      "sleep_joint_targets": {"joint1": 0.0, "joint2": 0.0, "joint3": 0.0, "joint4": 0.0, "joint5": 0.0, "joint6": 0.0, "joint7": 0.035, "joint8": -0.035},
+      "readout_joint_targets": {"joint1": -0.09018548, "joint2": 1.422767528, "joint3": -0.733502756, "joint4": -1.376628148, "joint5": -0.806976884, "joint6": -1.98172562, "joint7": 0.035, "joint8": -0.035}
+    },
+    "right": {
+      "robot_urdf": "real_robot/models/spad/robot_right.urdf",
+      "mujoco_mount_config": "mujoco/config/spad_mount_right.json",
+      "instrument_mount": "config/real_robot/instrument_mount_right.json",
+      "tcp_offset_gripper_base_m": [-0.015, -0.02, 0.11],
+      "mount_translation_m": [-0.1, -0.05, 0.0],
+      "gripper_base_transform_rpy_deg": [0.0, 0.0, 180.0],
+      "parent_link": "link7",
+      "sleep_joint_targets": {"joint1": 0.0, "joint2": 0.0, "joint3": 0.0, "joint4": 0.0, "joint5": 0.0, "joint6": 0.0, "joint7": 0.035, "joint8": -0.035},
+      "readout_joint_targets": {"joint1": -0.09018548, "joint2": 1.422767528, "joint3": -0.733502756, "joint4": -1.376628148, "joint5": -0.806976884, "joint6": -1.98172562, "joint7": 0.035, "joint8": -0.035}
+    }
+  }
+}

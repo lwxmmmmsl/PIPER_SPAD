@@ -5,6 +5,7 @@ The node only reads joint states.  It does not publish motion commands.
 Add a TF display in RViz and enable ``debug_gripper`` and ``debug_tcp``.
 """
 import argparse
+import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import numpy as np
@@ -81,7 +82,9 @@ class DebugFrames(Node):
 
 def main():
     root = Path(__file__).resolve().parents[2]; p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--urdf', type=Path, default=root/'real_robot/models/spad/robot.urdf')
+    installation = json.loads((root/'config/robot_installation.json').read_text())
+    variant = installation.get('active_variant', 'left')
+    p.add_argument('--urdf', type=Path, default=root/f'assets/robots/piper_spad/robot_{variant}.urdf')
     p.add_argument('--joint-topic', default='/joint_states', help='Use /piper/joint_states for the real robot')
     p.add_argument('--base-frame', default='base_link'); p.add_argument('--gripper-frame', default='debug_gripper'); p.add_argument('--tcp-frame', default='debug_tcp')
     args = p.parse_args(); rclpy.init(); node = DebugFrames(args)

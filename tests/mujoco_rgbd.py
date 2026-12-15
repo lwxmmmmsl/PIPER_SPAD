@@ -4,8 +4,10 @@ import tempfile,subprocess,json,xml.etree.ElementTree as E
 import numpy as np
 from scipy.spatial.transform import Rotation
 ROOT=Path(__file__).resolve().parents[1]
+installation=json.loads((ROOT/'config/robot_installation.json').read_text())
+MODEL=ROOT/'mujoco/models/measurement'/installation.get('active_variant','left')
 with tempfile.TemporaryDirectory() as folder:
- out=Path(folder);scene=E.parse(ROOT/'mujoco/models/measurement/scene.xml');camera=scene.find('.//camera[@name="rgbd"]');q=np.fromstring(camera.get('quat'),sep=' ');R=Rotation.from_quat(q[[1,2,3,0]]).as_matrix();eye=np.fromstring(camera.get('pos'),sep=' ');point=eye-R[:,2]*.1
+ out=Path(folder);scene=E.parse(MODEL/'scene.xml');camera=scene.find('.//camera[@name="rgbd"]');q=np.fromstring(camera.get('quat'),sep=' ');R=Rotation.from_quat(q[[1,2,3,0]]).as_matrix();eye=np.fromstring(camera.get('pos'),sep=' ');point=eye-R[:,2]*.1
  # Isolate the calibration plane from plant occluders; this checks the camera, not scene visibility.
  for body in list(scene.find('worldbody').findall('body')):
   if body.get('name') in ('plant','tomato'):scene.find('worldbody').remove(body)

@@ -106,7 +106,40 @@ class RosMotionMixin:
  def gripper_to_spad_rotation(self,gripper_rotation):
   """兼容旧调用：只转换旋转，不改变当前姿态逻辑。"""
   g=np.eye(4);g[:3,:3]=np.asarray(gripper_rotation)
+  if getattr(self,'cfg',{}).get('installation_variant')=='right':
+   return np.asarray(gripper_rotation)
   return self.gripper_to_spad(g)[:3,:3]
+
+ def leaf_gripper_rotation(self,rotation):
+  """按安装方式把叶片坐标约定转换为 gripper_base 姿态。
+
+  左指保持原约定：+Y=法向、+X=边缘到目标。
+  右指要求 -Y=法向、-X=边缘到目标，因此在局部坐标中绕 Z 旋转 180°。
+  """
+  rotation=np.asarray(rotation,dtype=float)
+  if getattr(self,'cfg',{}).get('installation_variant')=='right':
+   return rotation@np.diag([-1.0,-1.0,1.0])
+  return rotation
+
+ def target_gripper_pose(self,position,rotation,states=None):
+  """把叶片目标点和目标姿态转换为 gripper_base 目标位姿。"""
+  position=np.asarray(position,dtype=float);rotation=np.asarray(rotation,dtype=float)
+  if getattr(self,'cfg',{}).get('installation_variant')=='right':
+   offset=np.asarray(self.cfg['tcp_offset_gripper_base_m'],dtype=float)
+   target=np.eye(4);target[:3,:3]=rotation;target[:3,3]=position-rotation@offset
+   return target
+  desired=np.eye(4);desired[:3,:3]=rotation;desired[:3,3]=position
+  return self.spad_to_gripper(desired,states)
+
+ def measured_target_pose(self,states):
+  """返回当前状态下用于目标误差检查的 gripper_base 参考点姿态。"""
+  tf=states if isinstance(states,dict) and 'link6' in states else self.fk(states)
+  if getattr(self,'cfg',{}).get('installation_variant')=='right':
+   gripper=tf['link6']@self.gripper_link6_mount(states)
+   offset=np.asarray(self.cfg['tcp_offset_gripper_base_m'],dtype=float)
+   point=gripper[:3,3]+gripper[:3,:3]@offset
+   return point,gripper[:3,:3]
+  return tf['spad_measurement_tip'][:3,3],tf['spad_measurement_tip'][:3,:3]
 
  def save_strict_ik_debug(self,point,rotation,label=None):
   """在最近一次相机图像上绘制目标 gripper_base 坐标轴。
@@ -126,7 +159,7 @@ class RosMotionMixin:
    # camera_optical -> robot_base；绘制时需要反解为 robot_base -> camera_optical。
    T=np.linalg.inv(np.asarray(meta['T_robot_base_camera_optical'],dtype=float))
    tcp=np.eye(4);tcp[:3,:3]=rotation;tcp[:3,3]=np.asarray(point,float)
-   gripper=self.spad_to_gripper(tcp,self.states);origin=gripper[:3,3];axes=gripper[:3,:3]
+   gripper=self.target_gripper_pose(point,rotation,self.states);origin=gripper[:3,3];axes=gripper[:3,:3]
    def project(p):
     c=T@np.r_[p,1.0]
     if c[2]<=1e-6:return None
@@ -226,10 +259,10 @@ class RosMotionMixin:
     target=np.asarray(position,dtype=float)
     def residual(values):
      q=seed.copy();q.update(dict(zip(names,values)))
-     return self.fk(q)['spad_measurement_tip'][:3,3]-target
+     return self.measured_target_pose(q)[0]-target
     started=time.monotonic();solution=least_squares(residual,x0,bounds=(lower,upper),max_nfev=500,xtol=1e-8,ftol=1e-8,gtol=1e-8)
     q=seed.copy();q.update(dict(zip(names,solution.x)))
-    actual=self.fk(q)['spad_measurement_tip'];pe=float(np.linalg.norm(actual[:3,3]-target));oe=float(Rotation.from_matrix(rotation.T@actual[:3,:3]).magnitude())
+    actual_point,actual_rotation=self.measured_target_pose(q);pe=float(np.linalg.norm(actual_point-target));oe=float(Rotation.from_matrix(rotation.T@actual_rotation).magnitude())
     self.event('MOVEIT_POSITION_IK_RESULT',endpoint=stage,candidate=label,solver='bounded_fk_least_squares',
                elapsed_s=time.monotonic()-started,solver_success=bool(solution.success),
                position_error_m=pe,orientation_error_rad=oe)
@@ -270,7 +303,7 @@ class RosMotionMixin:
     candidates=[('fixed_tcp_axis',0.0,tcp_orientation_from_axis(fixed_axis,local_axis),0.0,0.0,0.0)]
    else:
     for angle,gripper_rotation in normal_preserving_rotations(normal,angles,rear_direction,edge_point,point):
-     rotation=self.gripper_to_spad_rotation(gripper_rotation)
+     rotation=self.gripper_to_spad_rotation(self.leaf_gripper_rotation(gripper_rotation))
      candidates.append((f'normal_{angle:g}',angle,rotation,0.0,0.0,0.0))
    # If preserving the measured normal has no IK solution, try small attitude
    # deviations around that target.  This is deliberately bounded: each XYZ
@@ -290,7 +323,7 @@ class RosMotionMixin:
       for delta in offsets:
        d=[0.0,0.0,0.0];d[axis]=delta
        gripper_rotation=Rotation.from_euler('xyz',d,degrees=True).as_matrix()@base
-       rotation=self.gripper_to_spad_rotation(gripper_rotation)
+       rotation=self.gripper_to_spad_rotation(self.leaf_gripper_rotation(gripper_rotation))
        candidates.append((f'attitude_{axis}_{delta:g}_from_{angle:g}',angle,rotation,*d))
    # 不在 IK 搜索前渲染首选姿态：首选可能无解，备用姿态才是实际执行姿态。
    # 成功选中后再渲染，确保调试图与机械臂真正执行的姿态一致。
@@ -308,7 +341,7 @@ class RosMotionMixin:
       raise RuntimeError('Feedback stale during orientation search')
      tf=self.fk(seed);offset=np.linalg.inv(tf['link6'])@tf['spad_measurement_tip']
      desired=np.eye(4);desired[:3,:3]=rotation;desired[:3,3]=position
-     gripper_target=self.spad_to_gripper(desired,seed)
+     gripper_target=self.target_gripper_pose(position,rotation,seed)
      flange=self.pose(self.gripper_to_link6(gripper_target,seed))
      req=GetPositionIK.Request();ik=req.ik_request;ik.group_name=self.move_cfg['group'];ik.ik_link_name='link6'
      ik.robot_state.joint_state.name=list(seed);ik.robot_state.joint_state.position=list(seed.values())
@@ -331,8 +364,8 @@ class RosMotionMixin:
      if not all(f'joint{i}' in q and np.isfinite(q[f'joint{i}']) for i in range(1,7)):raise RuntimeError('IK response missing finite arm joints')
      # Keep the measured gripper opening; solve only the six-axis arm.
      seed.update({f'joint{i}':q[f'joint{i}'] for i in range(1,7)})
-     actual=self.fk(seed)['spad_measurement_tip']
-     pe=float(np.linalg.norm(actual[:3,3]-position));oe=float(Rotation.from_matrix(rotation.T@actual[:3,:3]).magnitude())
+     actual_point,actual_rotation=self.measured_target_pose(seed)
+     pe=float(np.linalg.norm(actual_point-position));oe=float(Rotation.from_matrix(rotation.T@actual_rotation).magnitude())
      check=GetStateValidity.Request();check.robot_state.joint_state.name=list(seed);check.robot_state.joint_state.position=list(seed.values())
      valid=self.log_state_validity(seed,stage+'_accepted_ik')
      self.event('MOVEIT_TCP_CHECK',endpoint=stage,position_error_m=pe,orientation_error_rad=oe,
@@ -384,7 +417,7 @@ class RosMotionMixin:
   # Captured sleep/readout poses already describe the actual tool; do not shift them again.
   # 目标链路：TCP -> gripper_base -> link6。这样日志和实际 MoveIt 末端
   # 使用同一套固定安装关系，不再把 SPAD 姿态直接误当作夹爪姿态。
-  gripper_target=self.spad_to_gripper(desired,tf)
+  gripper_target=self.target_gripper_pose(position,rotation,tf)
   nominal=self.gripper_to_link6(gripper_target,tf)
   if stage not in ('SLEEP','READOUT'):
    nominal[:3,3]+=np.asarray(self.cfg.get('flange_offset_base_m',[0,0,0]),dtype=float)
@@ -405,7 +438,8 @@ class RosMotionMixin:
     if self.stamp!=stamp:
      stamp=self.stamp;stable=stable+1 if pe<=self.cfg['position_tolerance_m'] and oe<=self.cfg['orientation_tolerance_rad'] else 0
     if stable>=self.move_cfg['settle_samples']:
-     self.event(stage+'_REACHED',arrival_reference='link6',flange_error_m=pe,flange_orientation_error_rad=oe,tcp_error_m=float(np.linalg.norm(actual['spad_measurement_tip'][:3,3]-position)),corrections=attempt)
+     actual_point,_=self.measured_target_pose(actual)
+     self.event(stage+'_REACHED',arrival_reference='link6',flange_error_m=pe,flange_orientation_error_rad=oe,target_reference_error_m=float(np.linalg.norm(actual_point-position)),corrections=attempt)
      return
     if time.monotonic()>=end:break
    self.event(stage+'_FLANGE_ERROR',attempt=attempt,flange_error_m=pe,flange_orientation_error_rad=oe)
