@@ -17,6 +17,17 @@ def apply_installation(cfg, root):
     if variant not in variants:
         raise ValueError('Unknown active SPAD installation variant: ' + str(variant))
     selected = variants[variant]
+    offset = data.get('target_position_offset_base_m', [0.0, 0.0, 0.0])
+    if not isinstance(offset, list) or len(offset) != 3 or not all(isinstance(x, (int, float)) for x in offset):
+        raise ValueError('target_position_offset_base_m must be a numeric [x, y, z] list')
+    cfg['target_position_offset_base_m'] = [float(x) for x in offset]
+    return_path = data.get('readout_to_sleep_via_joint1_offset', {})
+    if not isinstance(return_path, dict):
+        raise ValueError('readout_to_sleep_via_joint1_offset must be an object')
+    cfg['readout_to_sleep_via_joint1_offset'] = {
+        'enabled': bool(return_path.get('enabled', False)),
+        'joint1_delta_rad': float(return_path.get('joint1_delta_rad', -0.5)),
+    }
     for key in ('robot_urdf', 'mujoco_mount_config', 'instrument_mount', 'tcp_offset_gripper_base_m', 'gripper_base_transform_rpy_deg', 'mount_translation_m', 'sleep_joint_targets', 'readout_joint_targets'):
         if key not in selected:
             raise ValueError(f'Missing {key} in installation variant {variant}')

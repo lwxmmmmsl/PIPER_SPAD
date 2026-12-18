@@ -219,7 +219,7 @@ PIPER_SPAD_ROS_DOMAIN_ID=0 PIPER_SPAD_ROS_LOCALHOST_ONLY=0 \
 ## 配置重点
 
 - `config/real_robot/measurement.json`：真机执行、相机采集、TCP 偏置、readout 帧数；修改 `camera_profile` 即可切换 Kinect/D435i。
-- `config/robot_installation.json`：真机和 MuJoCo 共用的 SPAD 安装、TCP 偏置和坐标变换配置；`active_variant` 只能填写 `left` 或 `right`。
+- `config/robot_installation.json`：真机和 MuJoCo 共用的 SPAD 安装、TCP 偏置和坐标变换配置；`active_variant` 只能填写 `left` 或 `right`。其中 `target_position_offset_base_m` 是深度相机目标点误差补偿，单位米，按机械臂 `base_link` 坐标系的 `[x,y,z]` 添加到视觉目标点；默认 `[0,0,0]`。
 - `camera_profile`：选择 `azure_kinect` 或 `realsense_d435i`；两台相机必须分别标定。
 - `config/real_robot/camera_profiles.json`：两台相机的 RGB、对齐深度和 CameraInfo 主题。
 - `config/ocr.local.yaml`：OCR ROI、模型路径和可选 Qwen 配置。不要把 API key 提交到 Git。

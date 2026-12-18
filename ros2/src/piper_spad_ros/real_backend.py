@@ -404,6 +404,25 @@ class RealRun(RosMotionMixin):
             raise RuntimeError('Named pose changed or fingers outside tolerance')
         self.event(stage+'_REACHED',control='joint_target',joint_error_rad=arm_error,finger_error_m=finger_error)
 
+    def move_joint_offset_from_named(self, base_name, joint1_delta, stage):
+        """以某个命名关节姿态为基准，只改变 joint1 后发送关节目标。"""
+        targets = self.cfg.get('named_joint_targets', {})
+        if base_name not in targets:
+            raise RuntimeError(f'Missing named joint target: {base_name}')
+        target = dict(targets[base_name])
+        target['joint1'] = float(target['joint1']) + float(joint1_delta)
+        # 复用现有 move_tip 的关节目标控制、到位检查和夹爪保持逻辑，
+        # 不把这个临时过渡姿态永久写入配置。
+        previous = targets.get(stage.lower())
+        targets[stage.lower()] = target
+        try:
+            self.move_tip(None, None, stage)
+        finally:
+            if previous is None:
+                targets.pop(stage.lower(), None)
+            else:
+                targets[stage.lower()] = previous
+
     def worker(self,command,log_path,timeout=90):
         with log_path.open('w') as log:
             p=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT);end=time.monotonic()+timeout

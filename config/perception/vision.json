@@ -1,5 +1,5 @@
 {
-  "confidence": 0.4,
+  "confidence": 0.5,
   "minimum_mask_area_px": 60,
   "minimum_interior_radius_px": 2.0,
   "maximum_plane_residual_m": 0.003,

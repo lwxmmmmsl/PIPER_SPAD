@@ -16,6 +16,7 @@ calibration/deployments/
 *.usdc
 *.STL
 *.stl
+!assets/mechanical/spad_mount/*.stl
 *.pt
 *.onnx
 *.engine

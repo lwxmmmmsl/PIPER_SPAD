@@ -1,13 +1,22 @@
 {
-  "active_variant": "right",
+  "active_variant": "left",
+  "target_position_offset_base_m": [
+    0.00,
+    0.0,
+    0.00
+  ],
+  "readout_to_sleep_via_joint1_offset": {
+    "enabled": false,
+    "joint1_delta_rad": -0.5
+  },
   "variants": {
     "left": {
       "robot_urdf": "assets/robots/piper_spad/robot_left.urdf",
       "mujoco_mount_config": "mujoco/config/spad_mount_left.json",
       "instrument_mount": "config/real_robot/instrument_mount_left.json",
       "tcp_offset_gripper_base_m": [
-        0.015,
-        0.02,
+        0.0,
+        0.0,
         0.11
       ],
       "mount_translation_m": [

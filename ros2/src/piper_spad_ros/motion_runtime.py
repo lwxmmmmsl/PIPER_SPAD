@@ -78,18 +78,14 @@ class RosMotionMixin:
   return mount
 
  def gripper_link6_mount(self,states=None):
-  """返回 link6 到 gripper_base 的固定变换。"""
-  tf=states if isinstance(states,dict) and 'link6' in states else (self.fk(states) if states is not None else self.fk())
-  if 'link6' not in tf:return np.eye(4)
-  # 当前 URDF 没有独立的 gripper_base link，只有 link6、link7、link8。
-  # gripper_base 是我们定义的虚拟安装坐标系：其到 SPAD 测量口的
-  # 关系由 tcp_offset_gripper_base_m 指定。因此不能简单把 link6 当作
-  # gripper_base，否则 MoveIt 会漏掉 link6 到虚拟夹爪基座的安装偏移。
-  if getattr(self,'cfg',{}).get('tcp_offset_gripper_base_m') is not None and 'spad_measurement_tip' in tf:
-   gripper_world=np.asarray(tf['spad_measurement_tip'])@np.linalg.inv(self.gripper_mount(tf))
-   return np.linalg.inv(tf['link6'])@gripper_world
-  gripper=tf.get('gripper_base',tf['link6'])
-  return np.linalg.inv(tf['link6'])@gripper
+  """返回 link6 到 gripper_base 的固定变换。
+
+  当前左右两个官方 URDF 都明确规定：
+  ``joint6_to_gripper_base`` 是 fixed，xyz/rpy 全为 0。因此两个坐标系
+  在这里必须重合。SPAD 的安装偏置只属于 ``gripper_base`` 到
+  ``spad_measurement_tip``，不能反过来当成 ``link6`` 到夹爪基座的偏移。
+  """
+  return np.eye(4)
 
  def gripper_to_spad(self,gripper_target,states=None):
   """由 gripper_base 目标位姿计算 SPAD 测量口目标位姿。"""
@@ -124,22 +120,23 @@ class RosMotionMixin:
  def target_gripper_pose(self,position,rotation,states=None):
   """把叶片目标点和目标姿态转换为 gripper_base 目标位姿。"""
   position=np.asarray(position,dtype=float);rotation=np.asarray(rotation,dtype=float)
-  if getattr(self,'cfg',{}).get('installation_variant')=='right':
-   offset=np.asarray(self.cfg['tcp_offset_gripper_base_m'],dtype=float)
-   target=np.eye(4);target[:3,:3]=rotation;target[:3,3]=position-rotation@offset
-   return target
+  # position/rotation 描述 SPAD 测量口目标。先构造 TCP 目标，再使用
+  # gripper_base -> SPAD 的固定安装变换反解 gripper_base；左右安装方式
+  # 只由各自的 URDF/TCP 配置决定，不再为 right 单独重复一套平移公式。
   desired=np.eye(4);desired[:3,:3]=rotation;desired[:3,3]=position
   return self.spad_to_gripper(desired,states)
 
  def measured_target_pose(self,states):
   """返回当前状态下用于目标误差检查的 gripper_base 参考点姿态。"""
   tf=states if isinstance(states,dict) and 'link6' in states else self.fk(states)
-  if getattr(self,'cfg',{}).get('installation_variant')=='right':
-   gripper=tf['link6']@self.gripper_link6_mount(states)
-   offset=np.asarray(self.cfg['tcp_offset_gripper_base_m'],dtype=float)
-   point=gripper[:3,3]+gripper[:3,:3]@offset
-   return point,gripper[:3,:3]
-  return tf['spad_measurement_tip'][:3,3],tf['spad_measurement_tip'][:3,:3]
+  # 误差检查必须和目标计算使用同一个安装定义。URDF 中的
+  # spad_measurement_tip 可能保留了未标定的几何预览位置，不能在这里
+  # 再拿它覆盖 config/robot_installation.json 的实测 TCP 偏置。
+  # link6 与 gripper_base 重合，因此先取 link6 位姿，再应用统一的
+  # gripper_base -> SPAD 固定变换。
+  gripper=tf['link6']
+  tip=gripper@self.gripper_mount(tf)
+  return tip[:3,3],tip[:3,:3]
 
  def save_strict_ik_debug(self,point,rotation,label=None):
   """在最近一次相机图像上绘制目标 gripper_base 坐标轴。

@@ -71,6 +71,27 @@ RealSense 必须使用单独的手眼标定结果；不要复用 Azure Kinect �
 `left` 为 `[0.05, 0, 0]`；右指的测量目标偏移也统一使用这一参数。
 两种安装方式的额外 `mount_translation_m` 当前均为 `[0,0,0]`（米）；
 需要重新标定安装位置时只修改统一配置中的这一项。
+如果深度相机在基坐标系下存在固定的 XYZ 距离偏差，修改同一文件中的：
+
+```json
+"target_position_offset_base_m": [0.0, 0.0, 0.0]
+```
+
+三个数的单位是米，顺序为 `base_link` 的 `[x, y, z]`。该补偿只加到视觉计算的
+测量目标点，并自动重新计算边缘到目标的方向和接近方向；它不会改变 SPAD 的
+TCP 安装偏置。真机和 MuJoCo 使用同一参数。
+
+如果 readout 姿态直接回 sleep 会碰到相机，可开启回程保护：
+
+```json
+"readout_to_sleep_via_joint1_offset": {
+  "enabled": true,
+  "joint1_delta_rad": -0.5
+}
+```
+
+流程会先以 readout 关节目标为基准让 `joint1` 偏转 `-0.5 rad`，再发送原来的
+sleep 关节目标。关闭 `enabled` 即恢复原流程。
 右指变体的自动贴合面为世界坐标 `-Y` 表面，默认左指仍为世界坐标 `+Y` 表面。
 右指测量目标使用 `gripper_base` 的 `-Y` 对齐叶片法向、`-X` 从边缘投影点指向目标；
 目标偏移统一由 `tcp_offset_gripper_base_m` 提供，右指当前为 `[-0.065, 0, 0.11]` 米。

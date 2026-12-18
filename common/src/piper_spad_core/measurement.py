@@ -3,6 +3,37 @@ import csv
 import numpy as np
 
 
+def _apply_target_offset(candidate, cfg):
+    """在机械臂基坐标系中补偿深度相机的目标点偏差。
+
+    偏置只作用于测量目标点；叶片右边缘点保持视觉测得的位置，随后
+    重新计算边缘到目标的方向和右侧接近方向。这样不会改变叶片法向，
+    也不会把同一个偏置重复叠加到 TCP 安装偏置上。
+    """
+    value = cfg.get('target_position_offset_base_m', [0.0, 0.0, 0.0])
+    offset = np.asarray(value, dtype=float)
+    if offset.shape != (3,) or not np.isfinite(offset).all():
+        raise ValueError('target_position_offset_base_m must be finite [x, y, z]')
+    result = dict(candidate)
+    point = np.asarray(candidate['position_base_m'], dtype=float) + offset
+    result['position_base_m'] = point.tolist()
+    edge_value = candidate.get('edge_position_base_m')
+    if edge_value is not None:
+        edge = np.asarray(edge_value, dtype=float)
+        direction = point - edge
+        length = np.linalg.norm(direction)
+        if length > 1e-9:
+            result['edge_to_target_direction_base'] = (direction / length).tolist()
+    radial = point.copy(); radial[2] = 0.0
+    radius = np.linalg.norm(radial)
+    if radius > 1e-9:
+        radial /= radius
+        result['robot_leaf_radial_unit'] = radial.tolist()
+        result['approach_direction_base'] = [-float(radial[1]), float(radial[0]), 0.0]
+    result['target_position_offset_base_m'] = offset.tolist()
+    return result
+
+
 def run_measurements(port, count, sleep, readout):
     if type(count) is not int or not 1 <= count <= 100:
         raise ValueError('count must be 1..100')
@@ -23,7 +54,11 @@ def run_measurements(port, count, sleep, readout):
         # 避免机械臂运动后重新检测导致目标编号和顺序变化。
         port.current_cycle=1
         observation = port.observe(1)
-        detected_candidates = observation['candidates']
+        detected_candidates = [_apply_target_offset(c, port.cfg)
+                               for c in observation['candidates']]
+        offset = np.asarray(port.cfg.get('target_position_offset_base_m', [0.0, 0.0, 0.0]), dtype=float)
+        if np.linalg.norm(offset) > 0:
+            port.event('TARGET_POSITION_OFFSET', frame='base_link', offset_m=offset.tolist())
         while successful < count:
             attempts += 1
             port.current_cycle=successful+1
@@ -90,5 +125,15 @@ def run_measurements(port, count, sleep, readout):
             except Exception as exc:
                 port.event('TARGET_FAILED', error=str(exc))
                 raise
+    # 某些 readout 姿态回到 sleep 时会经过相机或支架。开启该选项后，
+    # 先以 readout 关节目标为基准让 joint1 偏转一小段，再执行原 sleep。
+    return_cfg = port.cfg.get('readout_to_sleep_via_joint1_offset', {})
+    if return_cfg.get('enabled', False):
+        delta = float(return_cfg.get('joint1_delta_rad', -0.5))
+        mover = getattr(port, 'move_joint_offset_from_named', None)
+        if mover is None:
+            raise RuntimeError('readout_to_sleep_via_joint1_offset requires named-joint control')
+        port.event('READOUT_CLEARANCE_BEFORE_SLEEP', base='readout', joint1_delta_rad=delta)
+        mover('readout', delta, 'READOUT_CLEARANCE_BEFORE_SLEEP')
     port.move_tip(sleep[:3, 3], sleep[:3, :3], 'SLEEP')
     return successful

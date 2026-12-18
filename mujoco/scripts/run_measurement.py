@@ -236,6 +236,20 @@ class Run(RosMotionMixin):
   self.event(stage,control='direct_cartesian_position',target_position=list(map(float,position)),target_quaternion_wxyz=list(goal.quaternion),collision_checked=False)
   self.run_operation(self.motion,self.motion.start(goal),success_state='reached')
   self.event(stage+'_REACHED',control='direct_cartesian_position',collision_checked=False)
+
+ def move_joint_offset_from_named(self,base_name,joint1_delta,stage):
+  """仿真中的 readout→sleep 过渡：只改变 joint1，再执行关节目标。"""
+  targets=self.cfg.get('named_joint_targets',{})
+  if base_name not in targets:raise RuntimeError(f'Missing named joint target: {base_name}')
+  target=dict(targets[base_name]);target['joint1']=float(target['joint1'])+float(joint1_delta)
+  arm={f'joint{i}':target[f'joint{i}'] for i in range(1,7)}
+  if self.direct_position:
+   pose=self.fk(target)
+   self.move_tip(pose['spad_measurement_tip'][:3,3],pose['spad_measurement_tip'][:3,:3],stage)
+   return
+  self.event(stage,control='joint_target',target_joints=target)
+  self.run_operation(self.motion,self.motion.start_joints(arm),success_state='executed')
+  self.event(stage+'_REACHED',control='joint_target')
  def read_result(self):
   return {'value':self.cfg['mock_reading'],'unit':'SPAD_debug','source':'fixed_debug_value','valid_measurement':False}
  def execute(self):
